@@ -119,6 +119,7 @@ Inside the REPL: `,help` shows the commands (`,load PATH`, `,quit`); everything
 else is Lisp. Put extra module directories on the load path with `SHS_PATH`
 (`os.pathsep`-separated — `:` on Unix, `;` on Windows, like `PATH`).
 
+
 ## Examples
 
 Runnable scripts live in [`examples/`](examples/):
@@ -126,6 +127,24 @@ Runnable scripts live in [`examples/`](examples/):
 ```sh
 shs run examples/fizzbuzz.scm          # a first script
 python examples/embed_inventory_host.py  # a generic Python host (no Tetris!)
+```
+
+```scheme
+(let ((word " thanks "))
+  (let yloop ((y 15))
+    (when (> y -15)
+      (let xloop ((x -30))
+        (when (< x 30)
+          (let* ((fx (* x 0.05))
+                 (fy (* y 0.1))
+                 (a (+ (* fx fx) (* fy fy) -1))
+                 (k (modulo (- x y) 8)))
+            (if (<= (- (* a a a) (* fx fx fy fy fy)) 0)
+                (display (substring word k (+ k 1)))
+                (display " ")))
+          (xloop (+ x 1))))
+      (newline)
+      (yloop (- y 1)))))
 ```
 
 The second one is the generality proof in miniature: a stateful Python
