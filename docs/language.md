@@ -353,6 +353,7 @@ a Scheme test API, JSON, formatting and strings, each reached with
 | `(srfi 180)` | JSON: `json-read` / `json-write`, objects as string-keyed alists | core: `shslisp/srfi180.py` |
 | `(srfi 28)` | `format`: `~a`, `~s`, `~%`, `~~` | core: `shslisp/srfi28.py` |
 | `(srfi 152)` | strings: `string-split`, `string-join`, `string-contains`, `string-trim`, affixes | core: `shslisp/srfi152.py` |
+| `(srfi 27)` | random sources: `random-integer`/`random-real`, `make-random-source`, `random-source-pseudo-randomize!`, state as a replayable string | core: `shslisp/srfi27.py` (one Mersenne Twister per source) |
 | `(srfi 204)` | **withdrawn** — importing it fails, naming SRFI 241 | — |
 
 A few examples (all verified against the interpreter):

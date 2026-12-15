@@ -10,7 +10,9 @@
 > `(srfi 180)` (JSON), `(srfi 28)` + `(srfi 152)` (formatting and
 > strings) — plus the cooperative-concurrency wave: `(srfi 226)` (delimited
 > continuations), `(srfi 190)` (coroutine generators), and `(srfi 18)`
-> (cooperative threads, mutexes, and condition variables). A library either meets its
+> (cooperative threads, mutexes, and condition variables) — plus the
+> reproducibility wave: `(srfi 27)` (random sources with replayable state). A
+> library either meets its
 > SRFI's semantics — audited name by name, with the tests to show it — or it
 > fails loudly as "not implemented yet". Nothing is aliased into pretending.
 > The plan and the per-name audit live in
@@ -43,6 +45,7 @@
 | `(srfi 226)` | supported | core: `shslisp/srfi226.py` (baton-scheduled cooperative fibers) | `tests/test_c01_srfi226_tdd.py` |
 | `(srfi 190)` | supported | `shslisp/srfi190.scm` (`coroutine-generator`, `yield`) | `tests/test_c02_srfi158_190_tdd.py` |
 | `(srfi 18)` | supported | core: `shslisp/srfi18.py` (cooperative threads, mutexes, condvars) | `tests/test_c03_srfi18_tdd.py` |
+| `(srfi 27)` | supported | core: `shslisp/srfi27.py` (one Mersenne Twister per source) | `tests/test_s19_srfi27_tdd.py` |
 | `(srfi 204)` | withdrawn | - | importing it fails, naming SRFI 241 |
 
 ## Layout and the "supported subset" rule
@@ -265,6 +268,18 @@ appears here with a reason.
 - **`(srfi 204)`** is not implemented and never will be: it is withdrawn, and
   its subject is this project's `(srfi 241)`. Importing it fails, naming
   SRFI 241.
+- **`(srfi 27)`** seeds `make-random-source` from 16 bytes of `os.urandom` (the
+  SRFI leaves the initial state unspecified); `random-source-pseudo-randomize!`
+  is the reproducible path. `random-real` never returns exactly `0.0` — Python's
+  `random()` can, and SRFI 27's range is the open interval — so an exact zero
+  becomes the smallest positive double. `random-integer`/`random-real` read
+  `default-random-source` from the library's scope, so `(set! default-random-source
+  s)` in an *importing* scope rebinds that name without redirecting them (an
+  import binds values, not locations); pass a source explicitly with
+  `random-source-make-integers`/`-reals`. The state string is this
+  implementation's format (`shslisp-srfi27/1:…`) — it is stable across
+  processes and versions of this dialect, but it is not an SRFI-27 interchange
+  format, and a state from another Scheme is refused rather than misread.
 - **`(srfi 1)`** linear-update procedures (`append!`, `reverse!`, `map!`,
   `delete!`, ...) may be pure; they return the same values. `map`/`for-each`
   differ from `(scheme base)` on unequal lengths (SRFI 1 stops at the
@@ -479,6 +494,31 @@ libraries are the ones a script opts into: `(import (srfi 125))` in either
 profile, with the primitives installing into the library's own scope on first
 import. `(srfi 64)` is pure Lisp and scopes the same way.
 
+## The reproducibility wave: S19
+
+One library, for the one job every search, bootstrap and permutation test has:
+a random stream that can be *replayed*.
+
+- **`(srfi 27)` — sources of random bits (S19).** Core-backed on Python's
+  `random.Random`, which is the Mersenne Twister the SRFI's reference
+  implementation names: `random-integer`, `random-real`, `make-random-source`,
+  `random-source?`, `default-random-source`, `random-source-state-ref`,
+  `random-source-state-set!`, `random-source-randomize!`,
+  `random-source-pseudo-randomize!`, `random-source-make-integers`, and
+  `random-source-make-reals`. One generator per source, so two sources never
+  share a stream, and `random-source-pseudo-randomize!` maps a pair `(i, j)` to
+  one deterministic seed *injectively* — distinct pairs cannot collide.
+  `random-source-state-ref` returns the whole state as a **string** (the 624
+  words plus the cached gaussian, version-tagged), so a run is replayable from
+  the state saved beside its results, and `random-source-state-set!` refuses a
+  state from a different generator or layout instead of silently reseeding.
+
+**Neither profile pre-imports it either** — the same "import is consent" rule as
+S14–S18, and `tests/test_profile.py` keeps the DSL profile's identifier list
+fixed. A host whose documents need a seed (the `learning-drl` DSL imports
+`(srfi 27)` once in its compiler, so every agent document inherits it) says so
+where it means it.
+
 ## How to verify
 
 From a checkout of this project:
@@ -495,16 +535,17 @@ python -m pytest tests/test_srfi19.py tests/test_srfi160.py tests/test_generator
 
 # the standard-library wave's audited surface (S14-S18)
 python -m pytest tests/test_s14_to_s18_srfis_tdd.py -q
+
+# the reproducibility wave's audited surface (S19)
+python -m pytest tests/test_s19_srfi27_tdd.py -q
 ```
 
-Last recorded run (2026-11-14, a Windows checkout, after S14–S18 landed): the
-extended SRFI gate — `tests/test_srfi.py`, `tests/test_generators.py`,
-`tests/test_srfi19.py`, `tests/test_srfi160.py`,
-`tests/test_s14_to_s18_srfis_tdd.py`, plus the docs drift guard — is
-**271 passed**. The full suite is **1,204 passed** on Windows: the
-pre-R-04 path failures (raw `tmp_path` backslashes inside Scheme string
-literals) are gone. If the count drifts, update this section in the same
-change.
+Last recorded run (a Windows checkout, after S19 landed): the extended SRFI
+gate — `tests/test_srfi.py`, `tests/test_generators.py`, `tests/test_srfi19.py`,
+`tests/test_srfi160.py`, `tests/test_s14_to_s18_srfis_tdd.py`,
+`tests/test_s19_srfi27_tdd.py`, plus the docs drift guard — is **320 passed**.
+The full suite is **1,286 passed** on Windows. If the count drifts, update this
+section in the same change.
 
 ## The profiles
 

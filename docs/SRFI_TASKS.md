@@ -293,6 +293,35 @@ core-backed `(srfi 152)` subset over Python `str`.
 *(See [`TRADING_PLATFORM_TASKS.md`](TRADING_PLATFORM_TASKS.md) for the companion
 Runtime/CLI tasks `R-01`–`R-04`.)*
 
+### ~~S19 — `(srfi 27)`: sources of random bits~~ — landed
+
+Landed as `shslisp/srfi27.py`: all eleven names of SRFI 27 over Python's
+`random.Random` — one Mersenne Twister per source, so two sources never share a
+stream. The state is the design decision worth recording: `random-source-state-ref`
+returns the whole state as a **version-tagged string** (the 624 words plus the
+cached gaussian) and `random-source-state-set!` reads it back, so a run is
+replayable from the artifact it saved rather than from a host handle; a state
+from a different generator or layout is refused instead of silently reseeding.
+`random-source-pseudo-randomize!` maps `(i, j)` to one deterministic seed
+*injectively* (sign + minimal big-endian magnitude), so distinct pairs cannot
+collide the way `i * 2^32 + j` does. Truth: `tests/test_s19_srfi27_tdd.py` pins a
+golden vector for `(7, 11)` — a saved seed is a promise about those numbers — and
+the deviations (entropy-seeded `make-random-source`, `random-real` never `0.0`,
+a rebound `default-random-source` not redirecting `random-integer`) are in
+[`srfi.md`](srfi.md#deviations).
+
+**User value & origin.** `learning-drl`'s Phase 5 (`T-501`) mutates and crosses
+over `.scm` agent specs, and a mutation has to replay from a seed written in the
+document; Monte Carlo, bootstrap and permutation tests over strategies want the
+same thing. The ledger named SRFI 27 as the next candidate for exactly this, and
+`T-308` scheduled it once the DSL needed it.
+
+**Shape & scope.** Core-backed over Python's Mersenne Twister: the two draws
+(`random-integer`, `random-real`), a per-environment `default-random-source`,
+`make-random-source`/`random-source?`, the state pair, the two reseeders, and
+the two makers (`random-source-make-integers`/`-reals`, the latter honouring
+SRFI 27's optional `unit`). Import-only in both profiles, like S14–S18.
+
 ## Deliberately not scheduled
 
 Everything else — 128, 133, 146, 151, 170, 173, 193,
@@ -317,9 +346,10 @@ in mind were sent back here on purpose:
   vocabulary; an option-shaped variant belongs in `rope.scm`, not a new SRFI.
 
 SRFI 27 (random sources — Monte Carlo, bootstrap and permutation tests,
-random-entry baselines) is the next candidate under consideration, not yet
-scheduled. The numeric-tower decision in [`R7RS_TASKS.md`](R7RS_TASKS.md)
-still outranks all of them.
+random-entry baselines) was the next candidate here; it is now **S19** above,
+scheduled by `learning-drl`'s `T-308` once its Phase 5 search needed a seed that
+replays. The numeric-tower decision in [`R7RS_TASKS.md`](R7RS_TASKS.md) still
+outranks anything added after it.
 
 ## How to verify
 

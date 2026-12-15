@@ -351,6 +351,12 @@ tables, `(srfi 132)` sorting, `(srfi 64)` a Scheme test API, `(srfi 180)` JSON,
 and `(srfi 28)` + `(srfi 152)` formatting and strings — import-only in both
 profiles, with the audited surface in [`srfi.md`](srfi.md).
 
+**The reproducibility wave (landed).** S19: `(srfi 27)` random sources — one
+Mersenne Twister per source, `random-source-pseudo-randomize!` for a seed that
+replays, and `random-source-state-ref`/`-set!` for state as a version-tagged
+string a run can save beside its results. Import-only in both profiles, like the
+wave above.
+
 > *(The original text, for the record: if exactly one Tier-3 item is taken
 > next, take generators / lazy sequences as a prelude library — the
 > most-asked-for "modern" feature, needing no interpreter change.)*

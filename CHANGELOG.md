@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.3.1 — unreleased
+
+The reproducibility wave (`docs/SRFI_TASKS.md`, `S19`): a random stream that
+replays from a seed, or from the state a run saved beside its results.
+
+- **`(srfi 27)` random sources** — `shslisp/srfi27.py`, all eleven names over
+  Python's Mersenne Twister: `random-integer`, `random-real`, `make-random-source`,
+  `random-source?`, `default-random-source`, `random-source-state-ref`,
+  `random-source-state-set!`, `random-source-randomize!`,
+  `random-source-pseudo-randomize!`, `random-source-make-integers`, and
+  `random-source-make-reals`. One generator per source, so two sources never
+  share a stream; `random-source-pseudo-randomize!` maps `(i, j)` to one
+  deterministic seed *injectively*, and `random-source-state-ref` returns the
+  whole state as a version-tagged string that `random-source-state-set!` reads
+  back into the same source or another one. Import-only in both profiles;
+  deviations in `docs/srfi.md`.
+- **`RandomSource`** (`shslisp/types.py`, printed as `#<random-source>`) — the
+  opaque value the library hands out, next to `Srfi19Time` and friends.
+- **Tests** — `tests/test_s19_srfi27_tdd.py`: the surface and its checked export
+  list, a golden vector for `(7, 11)` (a saved seed is a promise about those
+  numbers), injective pair seeding, the state round trip within and across
+  sources, refused foreign states, the per-environment default source, and every
+  argument gate.
+
+Suite: 1286 passed (was 1237 on 0.3.0).
+
 ## 0.2.3 — 2026-11-14
 
 Runtime, CLI & standard-library wave (`docs/TRADING_PLATFORM_TASKS.md`, `R-01`–`R-04` and `S14`–`S18`), plus tutorial and quant documentation updates:

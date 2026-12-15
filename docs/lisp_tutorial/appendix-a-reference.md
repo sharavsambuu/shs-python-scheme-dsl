@@ -209,6 +209,11 @@ and strict (`profile="r7rs"`) programs import everything they use.
 - `(srfi 152)` — strings: `string-split`, `string-join`, `string-contains`,
   `string-trim`, `string-prefix?`, `string-suffix?`. Chapter
   [29](29-sorting-json-and-formatting.md).
+- `(srfi 27)` — random sources: `random-integer`, `random-real`,
+  `make-random-source`, `random-source-pseudo-randomize!` (a seed that replays),
+  and the state pair `random-source-state-ref`/`random-source-state-set!` (the
+  state is a string a run can save). The matrix and the deviations are in
+  [docs/srfi.md](../srfi.md).
 
 The matrix and every deviation live in
 [docs/srfi.md](../srfi.md).

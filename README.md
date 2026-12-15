@@ -45,6 +45,7 @@ the toolbox it asked for.
 | SRFI 226 | `make-continuation-prompt-tag`, `call-with-continuation-prompt`, `abort-current-continuation`, `call-with-composable-continuation`, `call-with-continuation-barrier` | you need explicit delimited control boundaries or one-shot suspend/resume over a `CooperativeFiber` |
 | SRFI 190 | `coroutine-generator`, `define-coroutine-generator`, `yield` | a lazy producer reads cleaner as sequential `yield` steps than as a manual state machine |
 | SRFI 18 | `make-thread`, `thread-start!`, `thread-yield!`, `thread-join!`, `make-mutex`, `make-condition-variable` | you want deterministic baton-scheduled cooperative fibers with mutex and condition-variable coordination |
+| SRFI 27 | `random-integer`, `random-real`, `make-random-source`, `random-source-pseudo-randomize!`, `random-source-state-ref`/`-set!` — one Mersenne Twister per source | a seeded run has to replay exactly (a search, a bootstrap, a permutation test), or a result has to be reproducible from the state saved beside it |
 
 > **Note on SRFI 204.** SRFI 204 (the Wright–Cartwright–Shinn matcher) is
 > *withdrawn* and is deliberately not implemented — `(srfi 204)` fails with a

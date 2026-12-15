@@ -748,6 +748,11 @@ def install(env: Environment) -> None:
 
         installer(scope)
 
+    def _install_srfi27(scope: Environment) -> None:
+        from .srfi27 import install as installer
+
+        installer(scope)
+
     registry[("srfi", "28")] = Library(
         ("srfi", "28"),
         exports=frozenset(_SRFI28_EXPORTS),
@@ -797,6 +802,12 @@ def install(env: Environment) -> None:
         exports=frozenset(_SRFI226_EXPORTS),
         builder=_core_backed_builder(env, (_install_srfi226,)),
         note="Control features (C-01): delimited prompts, barriers, and one-shot composable continuations.",
+    )
+    registry[("srfi", "27")] = Library(
+        ("srfi", "27"),
+        exports=frozenset(_SRFI27_EXPORTS),
+        builder=_core_backed_builder(env, (_install_srfi27,)),
+        note="Sources of random bits (S19): one Mersenne Twister per source, state as a string.",
     )
 
 
@@ -1010,6 +1021,17 @@ _SRFI152_EXPORTS = (
 
 #: The (srfi 180) surface (S17): the two primitives the ledger claims.
 _SRFI180_EXPORTS = ("json-read", "json-write")
+
+#: The (srfi 27) surface (S19) — all eleven names, per-source Mersenne Twister.
+#: `default-random-source` is a *value* (a random source), the rest are
+#: procedures; `random-source-make-integers`/`-reals` return procedures.
+_SRFI27_EXPORTS = (
+    "random-integer random-real"
+    " make-random-source random-source? default-random-source"
+    " random-source-state-ref random-source-state-set!"
+    " random-source-randomize! random-source-pseudo-randomize!"
+    " random-source-make-integers random-source-make-reals"
+).split()
 
 _SRFI190_EXPORTS = ("coroutine-generator", "define-coroutine-generator", "yield")
 

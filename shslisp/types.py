@@ -527,6 +527,32 @@ class Srfi19Date:
         return f"#<date {self.year}-{self.month:02d}-{self.day:02d} ...>"
 
 
+class RandomSource:
+    """A source of random bits — SRFI 27's opaque random source.
+
+    One :class:`random.Random` (a Mersenne Twister) per source, so two sources
+    never share a stream and a seeded run is reproducible: the whole state of a
+    source is one Python object that ``random-source-state-ref`` renders as a
+    string and ``random-source-state-set!`` reads back, which is what lets a
+    program snapshot a stream, store it beside its results, and replay it later.
+
+    The generator is deliberately *not* re-implemented here: Python's
+    ``random.Random`` is the Mersenne Twister the SRFI's reference
+    implementation names, it is deterministic across processes and platforms,
+    and its state has a documented serialization. ``shslisp/srfi27.py`` owns the
+    Scheme surface; this class exists in ``types`` for the same reason
+    :class:`Srfi19Time` does — the printer has to know how to write it.
+    """
+
+    __slots__ = ("rng",)
+
+    def __init__(self, rng: Any) -> None:
+        self.rng = rng
+
+    def __repr__(self) -> str:  # pragma: no cover - the printer is used instead
+        return "#<random-source>"
+
+
 # --------------------------------------------------------------------------- #
 #  Tagged values — the carrier typed control flow dispatches on               #
 # --------------------------------------------------------------------------- #
