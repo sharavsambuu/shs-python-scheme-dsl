@@ -25,8 +25,8 @@ surface — so a program opts in:
 
 | Library | You get | Backed by |
 | --- | --- | --- |
-| `(srfi 132)` | `list-sort`, `list-stable-sort`, `vector-sort`, `vector-stable-sort`, and the two `sorted?` predicates | Python Timsort, called through your Scheme comparator |
-| `(srfi 180)` | `json-read`, `json-write` | the stdlib `json` module |
+| `(srfi 132)` | `list-sort`, `list-stable-sort`, `vector-sort`, `vector-stable-sort`, and the two `sorted?` predicates — numeric vectors included | Python Timsort, called through your Scheme comparator (natively for the core `<` / `>` over plain numbers) |
+| `(srfi 180)` | `json-read`, `json-write`, plus `json-object` / `json-object?` for an explicitly-typed object | the stdlib `json` module |
 | `(srfi 28)` | `format` with `~a`, `~s`, `~%`, `~~` | the language's own printer |
 | `(srfi 152)` | `string-split`, `string-join`, `string-contains`, `string-trim`, `string-prefix?`, `string-suffix?` | Python `str` |
 
@@ -68,6 +68,23 @@ the optional half-open `[start end]` subrange:
 (vector-sorted? < #(1 2 3))             ;=> #t
 ```
 
+**Numeric vectors work too** (R-06): an `f64vector` in, an `f64vector` out. The
+two complex typecodes have no order and are refused loudly.
+
+```scheme
+(import (srfi 132) (srfi 160 f64))
+
+(f64vector-ref (vector-sort < (f64vector 3.0 1.0 2.0)) 0)   ;=> 1.0
+(f64vector? (vector-sort < (f64vector 3.0 1.0 2.0)))        ;=> #t
+(vector-sorted? < (f64vector 1.0 2.0 3.0))                  ;=> #t
+```
+
+And when the comparator is the core `<` or `>` over plain numbers, the sort is
+Python's `sorted` with **no Scheme call per comparison**: `(list-sort < xs)` over
+50,000 integers takes ~0.01 s instead of ~2.3 s. A shadowed `<`, `<=` / `>=`
+(not strict orders), or a non-numeric element takes the general path with the
+comparator called as before.
+
 The mutation operators (`vector-sort!`, `list-sort!`) and the
 merge/median/selection families are **not** claimed; importing looks for the six
 exported names only. If you need an in-place sort, sort a copy and use
@@ -102,6 +119,25 @@ Note the spelling of the keys on the way back: **strings**, because that is
 what the JSON had. If you want symbol keys, convert deliberately —
 `(string->symbol key)` per entry — and then `assq` works. The asymmetry is the
 point: a JSON object's keys *are* text.
+
+**Object or array? Make it explicit when it matters (R-07).** On the way out,
+`json-write` reads a list as an object when *every* entry is a key/value pair —
+a dotted pair, or a two-element list whose first cell is a string, symbol or
+keyword. So `(list (cons "a" 1) (list "b" 2))` is an object, while one extra
+cell on one row makes the same shape an array:
+
+```scheme
+(json-write (list (cons "a" 1) (list "b" 2)))        ;=> {"a": 1, "b": 2}
+(json-write (list (list "a" 1 2) (list "b" 2)))      ;=> [["a", 1, 2], ["b", 2]]
+(json-write (json-object (list "a" 1) (list "b" (list 1 2))))
+;=> {"a": 1, "b": [1, 2]}
+(json-object? (json-object))                          ;=> #t
+```
+
+`(json-object (k . v) ...)` is always an object: inside it a two-element list
+is a key/value entry and nothing else, so a document's shape can never flip by
+accident. The inference above is unchanged — the constructor is the explicit
+spelling for when the shape is not a guess.
 
 Two failure modes are loud on purpose:
 

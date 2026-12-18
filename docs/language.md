@@ -356,9 +356,9 @@ a Scheme test API, JSON, formatting and strings, each reached with
 | `(srfi 158)` | generators and accumulators: the combinators, drains, searching half, accumulators | `shslisp/generators.scm` (prelude) |
 | `(srfi 160 base)` / `(srfi 160 f64)` | homogeneous numeric vectors — the `f64vector` numpy bridge, `#f64(...)` literals | core: `builtins.py`, `shslisp/srfi160.py` |
 | `(srfi 125)` | hash tables: `make-hash-table`, `hash-table-ref`/`-set!`, `alist->hash-table` — `O(1)`, `equal?`-keyed | core: `shslisp/srfi125.py` |
-| `(srfi 132)` | sorting: `list-sort`, `vector-sort`, the `sorted?` predicates — Python Timsort | core: `shslisp/srfi132.py` |
+| `(srfi 132)` | sorting: `list-sort`, `vector-sort`, the `sorted?` predicates — Python Timsort; numeric vectors accepted, native `<` / `>` fast path | core: `shslisp/srfi132.py` |
 | `(srfi 64)` | a Scheme test API: `test-begin`/`test-end`/`test-group`, `test-equal`/`-assert`/`-error`, a simple runner | `shslisp/srfi64.scm` (pure Lisp) |
-| `(srfi 180)` | JSON: `json-read` / `json-write`, objects as string-keyed alists | core: `shslisp/srfi180.py` |
+| `(srfi 180)` | JSON: `json-read` / `json-write`, objects as string-keyed alists; `json-object` / `json-object?` make an object explicit | core: `shslisp/srfi180.py` |
 | `(srfi 28)` | `format`: `~a`, `~s`, `~%`, `~~` | core: `shslisp/srfi28.py` |
 | `(srfi 152)` | strings: `string-split`, `string-join`, `string-contains`, `string-trim`, affixes | core: `shslisp/srfi152.py` |
 | `(srfi 27)` | random sources: `random-integer`/`random-real`, `make-random-source`, `random-source-pseudo-randomize!`, state as a replayable string | core: `shslisp/srfi27.py` (one Mersenne Twister per source) |
@@ -493,6 +493,11 @@ file that does not turns `tests/test_profile.py` red.
 | `STEPS_BUDGET = 5_000_000` | trampoline steps | `LispBudgetError` |
 | `MACROEXPAND_LIMIT = 1_000` | `macroexpand` steps | `LispBudgetError` |
 
+A script that legitimately needs more than the default five million steps asks
+for a budget instead of editing a module constant:
+`(call-with-step-budget N thunk)` runs the thunk with N steps of its own,
+restores the previous budget on return, error or escape, and nests LIFO.
+
 Everything else follows the report: `error` raises a condition `guard` can
 catch, a missing name is a loud `LispNameError` (never a silent `#f`), a
 syntax problem is a `LispSyntaxError` naming the form.
@@ -531,6 +536,7 @@ neither charged nor disturbed:
 | --- | --- |
 | `measure_steps(thunk)` | `(result, steps)` — how much trampoline work the thunk spent |
 | `measure_calls(thunk)` | `(result, steps, counts)` — the same, plus applications per named closure and primitive |
+| `call_with_step_budget(steps, thunk)` | `(result)` — the Python door to `(call-with-step-budget N thunk)`: a scoped budget of `steps` steps |
 
 A tail call is one application, so a recursion that runs eleven times reports
 eleven — the number a hotspot hunt wants, not the number of Python frames. The

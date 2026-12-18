@@ -153,6 +153,11 @@ def _run_script(path, out, tetris, profile, script_args):
     return load_file(env, path), env
 ```
 
+Everything after the script path on the command line is the script's, verbatim
+(R-05): `shs run FILE --only lockbox` binds `("--only" "lockbox")` to
+`*command-line-args*`, so a `--flag` needs no separator; the conventional `--`
+is accepted and dropped, and `shs FILE --only lockbox` reads the same way.
+
 `load_file` prefers the environment's loader, and a file with no forms evaluates
 to `()` — the language's "nothing" — so a caller always sees a value.
 

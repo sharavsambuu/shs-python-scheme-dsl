@@ -200,7 +200,9 @@ both because the error messages name them:
   any thread.
 - **`STEPS_BUDGET = 5_000_000`** — *work*, counted once per trampoline step. A
   flat infinite tail loop has no depth but must still end, so only this budget
-  can see it. Exceeding it raises `LispBudgetError`.
+  can see it. Exceeding it raises `LispBudgetError`. A program that legitimately
+  needs more asks for a budget: `(call-with-step-budget N thunk)` runs the thunk
+  with N steps of its own and restores the previous budget afterwards (R-08).
 
 ```python
 budget = getattr(_local, "budget", None)

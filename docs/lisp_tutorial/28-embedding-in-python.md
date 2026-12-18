@@ -212,6 +212,11 @@ runaway excerpt with a clean `LispBudgetError`. The tally is read-only — with
 no profiler running, `_Budget.calls` is `None` and the hot path costs one
 `is not None` test — so measuring never changes what the program computes.
 
+When the *program* — not a profiler — needs a different ceiling,
+`call_with_step_budget(steps, thunk)` is the same private-budget swap with a
+limit of `steps`: the Python door to `(call-with-step-budget N thunk)` (R-08).
+It restores the previous budget on return, error or escape.
+
 ## What is not here, on purpose
 
 The language is deliberately small, and the gaps are declared rather than
