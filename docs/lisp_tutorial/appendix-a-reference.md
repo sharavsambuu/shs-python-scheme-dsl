@@ -120,7 +120,9 @@ that is not a plain identifier prints between bars (`|1+|`).
   environment interaction-environment` — `cond-expand` understands
   `and`/`or`/`not`/`library`/`else`; `include` is textual and resolved like
   `load`; `(eval form env)` takes an environment object
-- **Host holes** `apply eval read-from-string error assert gensym`
+- **Host holes** `apply eval read-from-string error assert gensym
+  call-with-step-budget` — `(call-with-step-budget N thunk)` runs the thunk
+  with N steps of its own and restores the previous budget afterwards (R-08)
 - **Macros, from the outside** `macroexpand-1 macroexpand` — hand back the
   *form* a macro would expand to (one step / all steps), so it prints as code
   and can be fed to `eval`. Free identifiers in the result appear as their
@@ -412,6 +414,9 @@ run("(double 21)", env)                # -> 42
   `(result, steps, counts)` — applications per named closure and primitive.
   Both run the thunk under a private budget, so the caller's steps are
   untouched and `STEPS_BUDGET` still applies inside.
+- `call_with_step_budget(steps, thunk)` — the Python door to
+  `(call-with-step-budget N thunk)` (R-08): a fresh budget with `limit = steps`
+  for the dynamic extent of the call, restored on return, error or escape.
 - `read_all_located(text, file=…)` / `read_one_located(…)` — read forms with
   their spans; `evaluate_program` accepts those `(form, location)` pairs
   directly, which is the shortest path from a file with spans to a run.

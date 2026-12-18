@@ -869,8 +869,11 @@ it is cheap**. The single most important limit is the evaluator's step budget:
   keep each chunk under the budget. A chunked `f64vector-map` that restarts from
   scratch is not the same computation.
 - If you need a longer single evaluation, the honest options are: a host-side
-  kernel (numpy/numba), a per-bar host loop (Pattern B), or a documented
-  configurable budget — not a quiet monkeypatch of the module constant.
+  kernel (numpy/numba), a per-bar host loop (Pattern B), or the scoped
+  override `(call-with-step-budget N thunk)` (R-08) — not a quiet monkeypatch
+  of the module constant. The override gives the thunk N steps of its own,
+  restores the previous budget on return or error, and nests LIFO; a tight
+  budget is also the cheap way to prove a thunk terminates.
 
 **How to benchmark.** Warm up first, use `time.perf_counter`, run enough
 iterations, report the expression and the hardware, and separate primitive
@@ -882,6 +885,18 @@ entering the evaluator per element (`apply_procedure` on a closure). That is
 why `(f64vector-fold + ...)` with a primitive is fast, while the same fold with
 a Scheme lambda is ~3.5× slower — and why the budget becomes the wall just
 past a million elements for the simplest body.
+
+**R-09: what one trampoline step costs (measured 2026-12-18, 0.3.1).**
+`(let loop ((i 0) (acc 0)) (if (= i 100000) acc (loop (+ i 1) (+ acc 1))))`
+took **2.42 s** before the R-09 fast paths and **1.32 s** after (~1.8×), with
+the step count unchanged: 1121 steps for a 100-iteration `(spin 100)` loop and
+4 steps for `(+ 1 2)` — the fast paths charge exactly the step a nested
+`evaluate` charged, so the budget still means the same thing. What changed: one
+lookup per symbolic head (the macro probe and the application share it),
+symbol/literal operands charged inline, and the two-plain-number case of `+`,
+`=`, `<`, `>` answered without the tower's per-argument gates. Everything else
+— a shadowed operator, three or more operands, booleans, exact rationals, a
+complex — takes the general path and its checks.
 
 **Profiling a rule: `measure_calls`.** Wall-clock numbers tell you *that* a
 backtest is slow; `measure_calls` tells you *which procedure* is spending the

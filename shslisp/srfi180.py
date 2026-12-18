@@ -38,6 +38,15 @@ in :mod:`shslisp.library` scopes the names; the primitives are core-*backed*
   refused loudly, and ``'()`` encodes as ``[]`` — write ``'null`` for JSON
   ``null``. Malformed JSON and malformed values are loud :class:`LispError` /
   :class:`LispTypeError`, never a silent ``null``.
+* **Object-vs-array inference, and the explicit way out (R-07).** A list of
+  entries is an object when *every* entry is a key/value pair: a dotted pair, or
+  a two-element list whose first cell is a string, symbol or keyword. So
+  ``(json-write (list (cons "a" 1) (list "b" 2)))`` answers ``{"a": 1, "b": 2}``
+  while one extra cell — ``(list (list "a" 1 2) (list "b" 2))`` — answers
+  ``[["a", 1, 2], ["b", 2]]``. When the shape must not be a guess, build the
+  object with ``(json-object (k . v) ...)``: it is always a JSON object, its
+  two-element list entries are key/value pairs and nothing else, and
+  ``(json-object? x)`` says whether a value is one.
 """
 
 from __future__ import annotations
@@ -51,6 +60,7 @@ from .errors import LispError, LispTypeError
 from .types import (
     Char,
     HashTable,
+    JsonObject,
     Keyword,
     Pair,
     Primitive,
@@ -163,6 +173,11 @@ def _to_json(value: Any, who: str) -> Any:
         return value.value
     if isinstance(value, Vector):
         return [_to_json(item, who) for item in value.items]
+    if isinstance(value, JsonObject):
+        out = {}
+        for key, item in value.entries:
+            out[key] = _to_json(item, who)
+        return out
     if isinstance(value, HashTable):
         out: dict = {}
         for key, item in value.entries():
@@ -191,6 +206,30 @@ def _to_json(value: Any, who: str) -> Any:
     raise LispTypeError(f"{who}: cannot encode {type(value).__name__} as JSON")
 
 
+def _json_object(*entries: Any) -> JsonObject:
+    """``(json-object (k . v) ...)`` — a JSON object that is never inferred (R-07).
+
+    Every argument must be a key/value entry: a dotted pair, or a two-element
+    list whose first cell is a string, symbol or keyword. Inside the object a
+    two-element list is a key/value pair and nothing else, so the shape cannot
+    flip to an array because one row gained a cell.
+    """
+    pairs: list[tuple[str, Any]] = []
+    for entry in entries:
+        key = _object_entry(entry)
+        if key is None:
+            raise LispTypeError(
+                f"json-object: expected a (key . value) entry, got {entry!r}"
+            )
+        pairs.append((key, _entry_value(entry)))
+    return JsonObject(pairs)
+
+
+def _json_object_p(value: Any) -> bool:
+    """``(json-object? x)`` — is *x* a value built by ``json-object``?"""
+    return isinstance(value, JsonObject)
+
+
 def _json_write(value: Any) -> str:
     return _json.dumps(_to_json(value, "json-write"), ensure_ascii=False)
 
@@ -207,3 +246,5 @@ def install(env: Environment) -> None:
 
     define("json-read", _json_read)
     define("json-write", _json_write)
+    define("json-object", _json_object)
+    define("json-object?", _json_object_p)

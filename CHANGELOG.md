@@ -24,7 +24,37 @@ replays from a seed, or from the state a run saved beside its results.
   sources, refused foreign states, the per-environment default source, and every
   argument gate.
 
-Suite: 1286 passed (was 1237 on 0.3.0).
+The Stage 11B study-session wave (`docs/TRADING_PLATFORM_TASKS.md`, `R-05`–`R-09`):
+
+- **R-05 script arguments** — everything after the script path is the script's,
+  verbatim: `shs run FILE --only lockbox` binds `("--only" "lockbox")` to
+  `*command-line-args*` with no `--` separator (`--` is still accepted and
+  dropped), gosh-style `shs FILE --only lockbox` reads the same way, and a
+  script's `--flag` can never be mistaken for an `shs` option. The tail is split
+  off before `argparse` sees it (`_split_script_args` in `shslisp/__main__.py`).
+- **R-06 `(srfi 132)` numeric sort** — `vector-sort`, `vector-stable-sort` and
+  `vector-sorted?` accept an SRFI-160 numeric vector and answer the same typecode
+  (`#f64(...)` in, `#f64(...)` out); complex typecodes are refused loudly. The
+  core `<` / `>` comparators sort natively over plain numbers (no Scheme call per
+  comparison): `(list-sort < xs)` over 50,000 integers went **2.32 s → 0.012 s**
+  (~190×). Every other comparator, and `<=` / `>=`, keep the `cmp_to_key` path.
+- **R-07 `(srfi 180)` `json-object`** — `(json-object (k . v) ...)` and
+  `(json-object? x)`: an explicitly-typed JSON object that `json-write` always
+  serialises as an object, so a two-element list row can never flip a document's
+  shape. The implicit object/array inference is unchanged and now documented in
+  `docs/srfi.md`.
+- **R-08 `(call-with-step-budget N thunk)`** — a scoped step-budget override: the
+  thunk gets N steps of its own, the previous budget is restored on return, error
+  or escape, and nested overrides restore in LIFO order. Python door:
+  `shslisp.evaluator.call_with_step_budget(steps, thunk)`.
+- **R-09 interpreter throughput** — the trampoline's application path looks a
+  symbolic head up once (the macro probe and the application share it), charges
+  symbol/literal operands inline, calls primitives through `_call_primitive`, and
+  answers the two-plain-number case of `+`, `=`, `<`, `>` directly. The 100k tail
+  loop went **2.42 s → 1.32 s** (~1.8×) with **identical** step counts
+  (`(spin 100)` = 1121 steps, `(+ 1 2)` = 4).
+
+Suite: 1324 passed (was 1286 before the R-05–R-09 wave, 1237 on 0.3.0).
 
 ## 0.2.3 — 2026-11-14
 

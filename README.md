@@ -90,6 +90,7 @@ shs -e "(+ 1 2)"                 # evaluate an expression, print the value
 shs run program.scm              # run a script
 shs program.scm                  # the same, gosh-style: the file is the command
 shs run program.scm arg1 arg2    # args become *command-line-args*
+shs run program.scm --only lockbox    # verbatim: a --flag needs no `--`
 shs --profile r7rs               # strict R7RS-small: no SRFIs preloaded
 shs --plugin mypkg -e "(host-verb)"   # load a host vocabulary, then evaluate
 shs --version

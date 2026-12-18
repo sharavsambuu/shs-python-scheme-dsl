@@ -788,7 +788,8 @@ def install(env: Environment) -> None:
         ("srfi", "180"),
         exports=frozenset(_SRFI180_EXPORTS),
         builder=_core_backed_builder(env, (_install_srfi180,)),
-        note="JSON (S17): json-read / json-write over the stdlib json module.",
+        note="JSON (S17): json-read / json-write over the stdlib json module; "
+             "json-object / json-object? (R-07) make an object explicit.",
     )
     registry[("srfi", "190")] = lisp_file_library(
         env,
@@ -1020,7 +1021,7 @@ _SRFI152_EXPORTS = (
 ).split()
 
 #: The (srfi 180) surface (S17): the two primitives the ledger claims.
-_SRFI180_EXPORTS = ("json-read", "json-write")
+_SRFI180_EXPORTS = ("json-read", "json-write", "json-object", "json-object?")
 
 #: The (srfi 27) surface (S19) — all eleven names, per-source Mersenne Twister.
 #: `default-random-source` is a *value* (a random source), the rest are

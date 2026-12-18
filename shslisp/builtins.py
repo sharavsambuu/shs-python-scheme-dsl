@@ -41,6 +41,7 @@ from .libraries import library_name
 from .reader import NOT_A_NUMBER, _number_from_literal
 from .evaluator import (
     apply_procedure,
+    call_with_step_budget,
     equal,
     evaluate,
     macroexpand,
@@ -106,8 +107,7 @@ def install_core(env: Environment, out: Optional[TextIO] = None) -> Environment:
     # Python's `bool` subclasses `int`, and `(+ #t 1)` would otherwise be 2
     # while `number?` says `#f`. The gate is the difference between the two
     # answers.
-    define("+", lambda *xs: _normalize_rational(
-        sum((_expect_number(x, "+") for x in _complex_shim(xs)), 0)))
+    define("+", _add)
     define("-", _sub)
     define("*", lambda *xs: _normalize_rational(
         _product(_complex_shim(xs))))
@@ -145,9 +145,9 @@ def install_core(env: Environment, out: Optional[TextIO] = None) -> Environment:
     define("angle", _angle_prim)
     define("make-polar", _make_polar)
 
-    define("=", lambda *xs: _chain(xs, lambda a, b: a == b))
-    define("<", lambda *xs: _chain(xs, lambda a, b: a < b, ordered=True))
-    define(">", lambda *xs: _chain(xs, lambda a, b: a > b, ordered=True))
+    define("=", _numeric_eq)
+    define("<", _less)
+    define(">", _greater)
     define("<=", lambda *xs: _chain(xs, lambda a, b: a <= b, ordered=True))
     define(">=", lambda *xs: _chain(xs, lambda a, b: a >= b, ordered=True))
 
@@ -404,6 +404,7 @@ def install_core(env: Environment, out: Optional[TextIO] = None) -> Environment:
 
     # -- control over the host --------------------------------------------- #
     define("apply", _apply)
+    define("call-with-step-budget", _call_with_step_budget)
     define("eval", lambda form, target=None: evaluate(
         form, env if target is None else _expect_environment(target, "eval")))
     define("interaction-environment", lambda: env)
@@ -845,6 +846,80 @@ def _chain(xs: tuple, op: Callable[[Any, Any], bool], ordered: bool = False) -> 
     else:
         xs = tuple(_as_real(_expect_number(x, "comparison")) for x in xs)
     return all(op(a, b) for a, b in zip(xs, xs[1:]))
+
+
+def _call_with_step_budget(steps: Any, thunk: Any) -> Any:
+    """``(call-with-step-budget N thunk)`` — run *thunk* with N steps of its own (R-08).
+
+    The Scheme door to :func:`shslisp.evaluator.call_with_step_budget`: a
+    script that legitimately needs more than the default five million steps
+    asks for a budget instead of editing a module global, and a tight budget is
+    a cheap way to prove that a thunk terminates.
+    """
+    if isinstance(steps, bool) or not isinstance(steps, int):
+        raise LispTypeError(
+            f"call-with-step-budget: expected an exact integer, got {steps!r}"
+        )
+    if steps < 0:
+        raise LispTypeError(
+            f"call-with-step-budget: the budget cannot be negative, got {steps}"
+        )
+    if not is_procedure(thunk):
+        raise LispTypeError(
+            "call-with-step-budget: expected a thunk (zero-argument procedure), "
+            f"got {thunk!r}"
+        )
+    return call_with_step_budget(steps, lambda: apply_procedure(thunk, []))
+
+
+def _two_plain_numbers(xs: tuple) -> bool:
+    """True when *xs* is exactly two ``int``/``float`` operands (R-09 fast path).
+
+    ``type(...) in`` — not ``isinstance`` — so a boolean (a subclass of ``int``)
+    and the exact rationals take the general tower path with its checks intact.
+    """
+    return (
+        len(xs) == 2
+        and type(xs[0]) in (int, float)
+        and type(xs[1]) in (int, float)
+    )
+
+
+def _add(*xs: Any) -> Any:
+    """``+`` — the two-plain-number case answers directly, the tower does the rest (R-09)."""
+    if _two_plain_numbers(xs):
+        return xs[0] + xs[1]
+    return _normalize_rational(
+        sum((_expect_number(x, "+") for x in _complex_shim(xs)), 0))
+
+
+def _numeric_eq(*xs: Any) -> Any:
+    """``=`` — the two-plain-number case answers directly (R-09).
+
+    Named ``_numeric_eq`` because ``_eq`` is ``eq?``'s helper further down.
+    """
+    if _two_plain_numbers(xs):
+        return xs[0] == xs[1]
+    return _chain(xs, lambda a, b: a == b)
+
+
+def _less(*xs: Any) -> Any:
+    """The core ``<`` — a chain of strict ascending comparisons (R-06, R-09).
+
+    Named at module level so ``(srfi 132)`` can recognise the core comparator by
+    identity and sort natively instead of calling back into Scheme per
+    comparison. Shadowing ``<`` in a program never changes this object.
+    """
+    if _two_plain_numbers(xs):
+        return xs[0] < xs[1]
+    return _chain(xs, lambda a, b: a < b, ordered=True)
+
+
+def _greater(*xs: Any) -> Any:
+    """The core ``>`` — the strict descending twin of :func:`_less` (R-06, R-09)."""
+    if _two_plain_numbers(xs):
+        return xs[0] > xs[1]
+    return _chain(xs, lambda a, b: a > b, ordered=True)
 
 
 def _min(*xs: Any) -> Any:

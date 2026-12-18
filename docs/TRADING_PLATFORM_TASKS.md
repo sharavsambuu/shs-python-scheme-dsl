@@ -81,15 +81,19 @@ wave deliberately does not extend it. The audited export lists live in
 
 | ID | Task | Priority | Status | Primary Files |
 |---|---|---|---|---|
-| `R-05` | `shs run FILE --flag` script args without `--`, and a documented `*command-line-args*` | P1 | OPEN | `shslisp/__main__.py`, `docs/language.md`, `README.md` |
-| `R-06` | `(srfi 132)` numeric sort: accept an `f64vector` + a native `<` fast path | P1 | OPEN | `shslisp/srfi132.py`, `docs/srfi.md` |
-| `R-07` | `(srfi 180)` JSON: an explicit `json-object` constructor + the documented object/array inference | P2 | OPEN | `shslisp/srfi180.py`, `docs/srfi.md` |
-| `R-08` | A scoped step-budget override (`call-with-step-budget`) | P2 | OPEN | `shslisp/evaluator.py`, `docs/quant_stuffs/README.md` |
-| `R-09` | Interpreter throughput: numeric hot-loop baseline + per-step cost reduction | P2 | OPEN | `shslisp/evaluator.py`, `docs/quant_stuffs/README.md` |
+| `R-05` | `shs run FILE --flag` script args without `--`, and a documented `*command-line-args*` | P1 | DONE | `shslisp/__main__.py`, `docs/language.md`, `README.md` |
+| `R-06` | `(srfi 132)` numeric sort: accept an `f64vector` + a native `<` fast path | P1 | DONE | `shslisp/srfi132.py`, `docs/srfi.md` |
+| `R-07` | `(srfi 180)` JSON: an explicit `json-object` constructor + the documented object/array inference | P2 | DONE | `shslisp/srfi180.py`, `docs/srfi.md` |
+| `R-08` | A scoped step-budget override (`call-with-step-budget`) | P2 | DONE | `shslisp/evaluator.py`, `docs/quant_stuffs/README.md` |
+| `R-09` | Interpreter throughput: numeric hot-loop baseline + per-step cost reduction | P2 | DONE | `shslisp/evaluator.py`, `docs/quant_stuffs/README.md` |
 
 Suggested order: `R-05` → `R-06` → `R-07` → `R-08` → `R-09` (the first two are
 small and unblock parameterised study scripts and the sort hot path; `R-09` is
-the only one that needs a measurement pass before any code).
+the only one that needs a measurement pass before any code). All five landed
+on 2026-12-18; the locked suites are `tests/test_r05_script_args_tdd.py`,
+`tests/test_r06_srfi132_numeric_sort_tdd.py`,
+`tests/test_r07_srfi180_json_object_tdd.py`,
+`tests/test_r08_step_budget_tdd.py` and `tests/test_r09_throughput_tdd.py`.
 
 ### `R-05` — `shs run FILE --flag` without `--`, and a documented `*command-line-args*`
 
@@ -117,11 +121,12 @@ the only one that needs a measurement pass before any code).
   list; a script with no arguments sees `()`; pinned by a new locked TDD test
   under `tests/`; `tests/test_r01_plugin_cli_tdd.py` stays green (the gosh-style
   scan must not treat a script's `--flag` as an `shs` option).
-
-* **Gate:** `shs run FILE --flag v` and `shs run FILE -- --flag v` bind the same
-  list; a script with no arguments sees `()`; pinned by a new locked TDD test
-  under `tests/`; `tests/test_r01_plugin_cli_tdd.py` stays green (the gosh-style
-  scan must not treat a script's `--flag` as an `shs` option).
+* **Shipped:** `_run_command_index` + `_split_script_args` in
+  `shslisp/__main__.py` split the tail off before `argparse` sees it, and
+  `_dispatch` passes it as `script_args` — so `shs run FILE --only lockbox`, the
+  `--` form and the gosh-style `shs FILE --only lockbox` all bind
+  `("--only" "lockbox")`. The parser epilog, `docs/language.md` and `README.md`
+  document the contract. Pinned by `tests/test_r05_script_args_tdd.py`.
 
 ### `R-06` — `(srfi 132)` numeric sort: accept an `f64vector`, and a native `<` fast path
 
@@ -155,6 +160,14 @@ the only one that needs a measurement pass before any code).
   return identical results on a randomized property test; a bounded 50k-sort
   perf case joins the `tests/test_perf_smoke.py` style; the locked surface test
   `tests/test_s14_to_s18_srfis_tdd.py` stays green.
+* **Shipped:** `_vector_items` / `_rebuild_vector` in `shslisp/srfi132.py`
+  accept an SRFI-160 numeric vector and answer the same typecode (complex
+  typecodes refused loudly); `_native_direction` recognises the core `<` / `>`
+  by identity (the `<` / `>` functions are now the module-level `_less` /
+  `_greater` in `shslisp/builtins.py`) and `_sorted` / `_ordered_adjacent` take
+  the native path when every element is a plain number. Measured: `(list-sort <
+  xs)` over 50,000 integers went **2.32 s → 0.012 s** (~190×). Documented in
+  `docs/srfi.md`; pinned by `tests/test_r06_srfi132_numeric_sort_tdd.py`.
 
 ### `R-07` — `(srfi 180)` JSON: an explicit `json-object` constructor, and the rule written down
 
@@ -182,6 +195,12 @@ the only one that needs a measurement pass before any code).
   is an entry; every existing inference case is unchanged; the locked surface
   test `tests/test_s14_to_s18_srfis_tdd.py` is updated in the same change; a
   `json-read` → `json-write` round trip stays stable.
+* **Shipped:** `JsonObject` in `shslisp/types.py` (opaque, printed
+  `#<json-object>`), `_json_object` / `_json_object_p` and a `JsonObject`
+  branch in `_to_json` in `shslisp/srfi180.py`; the two names join
+  `_SRFI180_EXPORTS` in `shslisp/library.py`; the inference rule and the new
+  constructor are written down in `docs/srfi.md`. Pinned by
+  `tests/test_r07_srfi180_json_object_tdd.py`.
 
 ### `R-08` — A scoped step-budget override (`call-with-step-budget`)
 
@@ -203,6 +222,13 @@ the only one that needs a measurement pass before any code).
   (lambda () ...))`; the budget after the call is the one before it, including
   when the thunk raises; nested overrides restore in LIFO order; pinned by a new
   locked TDD test under `tests/`.
+* **Shipped:** `_Budget.limit` (initialised from `STEPS_BUDGET`, checked in
+  `_charge`) and `call_with_step_budget(steps, thunk)` in
+  `shslisp/evaluator.py`; the primitive `(call-with-step-budget N thunk)` is
+  installed in `shslisp/builtins.py` next to `apply`, with argument gates
+  (exact non-negative integer, a procedure). Documented in
+  `docs/quant_stuffs/README.md` §11 and `docs/lisp_tutorial/appendix-a-reference.md`;
+  pinned by `tests/test_r08_step_budget_tdd.py`.
 
 ### `R-09` — Interpreter throughput: a numeric hot-loop baseline, then per-step cost
 
@@ -229,4 +255,13 @@ the only one that needs a measurement pass before any code).
 * **Gate:** the baseline is written down before the change; the same loop runs at
   least 1.5× faster; every step-count assertion in the suite is unchanged;
   `tests/test_r03_profiler_and_fastpath_tdd.py` stays green.
+* **Shipped (measured):** the 100k tail loop went **2.42 s → 1.32 s** (≈1.8×)
+  with **identical** step counts (`(spin 100)` = 1121, `(+ 1 2)` = 4). The
+  fast paths: one lookup per symbolic head (`_run` reuses the macro probe's
+  value via `_NOT_FOUND`), symbol/literal operands charged inline
+  (`_eval_operand`), primitives called through `_call_primitive` with the
+  budget in hand, and the two-plain-number case of `+`, `=`, `<`, `>` answered
+  directly (`_two_plain_numbers`, `_add`, `_numeric_eq`, `_less`, `_greater`).
+  The baseline and the after-number are recorded in
+  `docs/quant_stuffs/README.md` §11; pinned by `tests/test_r09_throughput_tdd.py`.
 

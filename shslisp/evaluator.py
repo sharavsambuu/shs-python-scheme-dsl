@@ -49,6 +49,7 @@ from .types import (
     Closure,
     Complex,
     ErrorObject,
+    ForwardReference,
     Macro,
     Pair,
     Primitive,
@@ -114,7 +115,7 @@ MACROEXPAND_LIMIT = 1_000
 #: once per ``evaluate`` and threaded through ``_run`` so the per-step charge
 #: stays one attribute increment, not a thread-local lookup per trampoline step.
 class _Budget:
-    __slots__ = ("steps", "depth", "sources", "calls")
+    __slots__ = ("steps", "depth", "sources", "calls", "limit")
 
     def __init__(self) -> None:
         self.steps = 0
@@ -127,6 +128,10 @@ class _Budget:
         #: ``None``. One ``is not None`` test on the hot path keeps ordinary
         #: evaluation free of dictionary work.
         self.calls: Optional[dict] = None
+        #: This root's step ceiling (R-08): :data:`STEPS_BUDGET` unless
+        #: :func:`call_with_step_budget` swapped in a budget of its own. On the
+        #: object so the per-step check stays one attribute read.
+        self.limit: int = STEPS_BUDGET
 
 
 #: How many frames :meth:`shslisp.errors.LispError.format_traceback` keeps.
@@ -200,6 +205,12 @@ UNDERSCORE = intern("_")
 #: The hidden special form a SRFI 241 clause body's ``quasiquote`` rewrites
 #: into; the matcher that produces it lives in the SRFI 241 section below.
 _SRFI241_QQ = intern("%srfi241-quasiquote")
+
+#: "No value" for the R-09 head probe: a symbol head that resolved to an
+#: ordinary binding carries its value here, so the application path below does
+#: not look the symbol up a second time. Any real value — including ``None`` and
+#: ``NIL`` — is distinguishable from the sentinel by identity.
+_NOT_FOUND = object()
 
 _SPECIAL_FORMS = frozenset(
     {
@@ -366,6 +377,33 @@ def measure_calls(thunk: Any) -> tuple[Any, int, dict[str, int]]:
     return result, steps, counts
 
 
+def call_with_step_budget(steps: int, thunk: Any) -> Any:
+    """Run zero-argument *thunk* with *steps* as its own step budget (R-08).
+
+    Same private-budget swap as :func:`measure_steps`: a fresh :class:`_Budget`
+    with ``limit = steps`` is installed for the dynamic extent of the call, so
+    the thunk gets *steps* steps of its own whether it is called at top level or
+    from inside a running program — and the caller's budget is restored
+    afterwards on a normal return, an error or an escape alike. Nested overrides
+    restore in LIFO order.
+
+    The outer frames are carried onto the fresh budget so a traceback raised
+    inside *thunk* still shows where the call was made from.
+    """
+    previous = getattr(_local, "budget", None)
+    budget = _Budget()
+    budget.depth = 1
+    budget.limit = steps
+    if previous is not None:
+        budget.sources = list(previous.sources)
+    _local.budget = budget
+    try:
+        return thunk()
+    finally:
+        budget.depth = 0
+        _local.budget = previous
+
+
 def evaluate(expr: Any, env: Environment) -> Any:
     """Evaluate one form in *env*.
 
@@ -423,9 +461,9 @@ def _charge(budget: _Budget) -> None:
     crash inside the interpreter.
     """
     budget.steps += 1
-    if budget.steps > STEPS_BUDGET:
+    if budget.steps > budget.limit:
         raise LispBudgetError(
-            f"one evaluation spent more than {STEPS_BUDGET:,} steps — an "
+            f"one evaluation spent more than {budget.limit:,} steps — an "
             "endless loop? (tail calls cost no depth, so only this budget "
             "can see it)"
         )
@@ -468,17 +506,25 @@ def _run(expr: Any, env: Environment, budget: _Budget) -> Any:
             return NIL
 
         head = expr[0]
+        head_value: Any = _NOT_FOUND
 
         if isinstance(head, Symbol) and head not in _SPECIAL_FORMS:
-            macro = _find_macro(env, head)
-            if macro is not None:
-                if isinstance(macro, SyntaxRules):
-                    from .syntax import expand as _expand_syntax
+            # R-09: one lookup answers both questions — "is the head a macro?"
+            # and, when it is not, "what does it name?" (the application path
+            # below reuses `head_value` instead of looking the symbol up twice).
+            frame = env.find(head)
+            if frame is not None:
+                value = frame.vars[head]
+                if isinstance(value, (Macro, SyntaxRules)):
+                    if isinstance(value, SyntaxRules):
+                        from .syntax import expand as _expand_syntax
 
-                    expr = _expand_syntax(macro, expr)
-                else:
-                    expr = _expand_macro(macro, expr[1:])
-                continue
+                        expr = _expand_syntax(value, expr)
+                    else:
+                        expr = _expand_macro(value, expr[1:])
+                    continue
+                if not isinstance(value, ForwardReference):
+                    head_value = value
 
         # R-03 fast path: a symbolic head that is neither a special form nor one
         # of the trampoline's own dispatcher heads can only be an application,
@@ -616,8 +662,15 @@ def _run(expr: Any, env: Environment, budget: _Budget) -> Any:
                 return eval_let_syntax(expr, env, recursive=head is LETREC_SYNTAX)
 
         # An application.
-        proc = evaluate(head, env)
-        args = [evaluate(arg, env) for arg in expr[1:]]
+        # R-09: a symbolic head is a binding lookup, so the symbol branch of
+        # `evaluate` is inlined here — the same one step and one lookup, without
+        # the root bookkeeping (depth, source stack) a nested `evaluate` costs.
+        if isinstance(head, Symbol):
+            _charge(budget)
+            proc = env.lookup(head) if head_value is _NOT_FOUND else head_value
+        else:
+            proc = evaluate(head, env)
+        args = [_eval_operand(arg, env, budget) for arg in expr[1:]]
         if isinstance(proc, (Macro, SyntaxRules)):
             raise LispTypeError("a macro is not a value; it can only be applied")
         if isinstance(proc, Closure):
@@ -625,7 +678,30 @@ def _run(expr: Any, env: Environment, budget: _Budget) -> Any:
             env = _bind(proc, args)
             expr = _body_form(proc.body)
             continue
-        return apply_procedure(proc, args)
+        if isinstance(proc, Primitive):
+            return _call_primitive(proc, args, budget)
+        raise LispTypeError(f"not a procedure: {type(proc).__name__}")
+
+
+def _eval_operand(expr: Any, env: Environment, budget: _Budget) -> Any:
+    """Evaluate one operand of an application (R-09).
+
+    Symbols and literals — the overwhelming majority of operands in a numeric
+    loop — are charged and answered inline, with exactly the one step the full
+    ``evaluate`` walk would spend; anything compound takes the ordinary path.
+    """
+    if isinstance(expr, Symbol):
+        _charge(budget)
+        value = env.lookup(expr)
+        if isinstance(value, (Macro, SyntaxRules)):
+            raise LispTypeError(
+                f"a macro is not a value: {expr} can only head a form"
+            )
+        return value
+    if isinstance(expr, list) or isinstance(expr, Pair):
+        return evaluate(expr, env)
+    _charge(budget)
+    return expr
 
 
 def evaluate_program(forms: List[Any], env: Environment) -> Any:
@@ -649,16 +725,25 @@ def evaluate_program(forms: List[Any], env: Environment) -> Any:
     return result
 
 
+def _call_primitive(proc: Primitive, args: List[Any], budget: Optional[_Budget]) -> Any:
+    """Call a primitive's function, tallying it when *budget* is profiling (R-09).
+
+    The one place a primitive's host exception is turned into a Lisp error, so
+    the trampoline's application path and :func:`apply_procedure` agree.
+    """
+    _note_call(budget, proc.name)
+    try:
+        return proc.fn(*args)
+    except LispError:
+        raise
+    except (TypeError, ValueError, IndexError, KeyError, ZeroDivisionError, OverflowError, ArithmeticError) as exc:
+        raise LispTypeError(f"{proc.name}: {exc}") from exc
+
+
 def apply_procedure(proc: Any, args: List[Any]) -> Any:
     """Apply *proc* to already-evaluated *args* (the non-tail path)."""
     if isinstance(proc, Primitive):
-        _note_call(getattr(_local, "budget", None), proc.name)
-        try:
-            return proc.fn(*args)
-        except LispError:
-            raise
-        except (TypeError, ValueError, IndexError, KeyError, ZeroDivisionError, OverflowError, ArithmeticError) as exc:
-            raise LispTypeError(f"{proc.name}: {exc}") from exc
+        return _call_primitive(proc, args, getattr(_local, "budget", None))
     if isinstance(proc, Closure):
         _note_call(getattr(_local, "budget", None), proc.name)
         return _apply_closure(proc, args)

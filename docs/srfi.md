@@ -365,7 +365,16 @@ appears here with a reason.
   merge/median/selection families are **not claimed** — importing looks for
   the six exported names only. `list-sort` and `list-stable-sort` share one
   stable implementation: stability is a stronger guarantee than SRFI 132
-  requires of `list-sort`, never a different answer.
+  requires of `list-sort`, never a different answer. **Numeric vectors (R-06):**
+  `vector-sort`, `vector-stable-sort` and `vector-sorted?` accept an SRFI-160
+  numeric vector as well as a core vector and answer the same type they were
+  handed (`(vector-sort < #f64(3.0 1.0 2.0))` ⇒ `#f64(1.0 2.0 3.0)`); the
+  complex typecodes have no order and are refused loudly. **The core
+  comparators sort natively (R-06):** with the core `<` or `>` (recognised by
+  identity, so a shadowed `<` is a different procedure) over plain numbers the
+  sort is Python's `sorted` with no Scheme call per comparison; every other
+  comparator, and `<=`/`>=` (not strict orders), keep the `cmp_to_key` path and
+  its exact answers.
 - **`(srfi 64)`**'s `test-error` optional error-type is a **predicate** over
   the caught condition (this dialect's conditions are `ErrorObject`s, not
   SRFI 64's type objects): `(test-error error-object? (car 1))`. The only
@@ -396,7 +405,15 @@ appears here with a reason.
   the port path. A JSON object with duplicate keys keeps the last value
   (unspecified in the SRFI), `'()` encodes as `[]` (write `'null` for JSON
   null), a bare symbol encodes as its JSON string, and a dotted pair that is
-  not an object entry is refused loudly.
+  not an object entry is refused loudly. **Object-vs-array inference, and
+  `json-object` (R-07):** `json-write` reads a list as an object when every
+  entry is a key/value pair (a dotted pair, or a two-element list whose first
+  cell is a string, symbol or keyword) — so `(list (cons "a" 1) (list "b" 2))`
+  ⇒ `{"a": 1, "b": 2}` while `(list (list "a" 1 2) (list "b" 2))` ⇒
+  `[["a", 1, 2], ["b", 2]]`. Two additive names make the shape explicit:
+  `(json-object (k . v) ...)` is always a JSON object (its two-element list
+  entries are key/value pairs and nothing else), and `(json-object? x)` says
+  whether a value is one. The implicit inference is unchanged.
 
 ## The generator library: prelude, not an SRFI (S9)
 
@@ -486,7 +503,8 @@ a Scheme merge loop, a test suite, JSON telemetry, and text assembly.
 - **`(srfi 180)` — JSON (S17).** `json-read`/`json-write` over the stdlib
   `json`: objects are alists with string keys, arrays are vectors, `null` is
   the symbol `null`, booleans and numbers are preserved, and malformed JSON
-  or an unencodable value is a loud error.
+  or an unencodable value is a loud error. `json-object` / `json-object?`
+  (R-07) build and recognise an explicitly-typed object.
 
 **Neither profile pre-imports these.** The DSL profile's identifier list is
 part of the published surface (`tests/test_profile.py` pins it), and these

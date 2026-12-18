@@ -43,10 +43,18 @@ shs -e "(+ 1 2)"                 # evaluate an expression, print the value
 shs run FILE                     # run a .scm file
 shs FILE                         # gosh-style: the file is the command
 shs run FILE arg1 arg2           # script args become *command-line-args*
+shs run FILE --only lockbox      # taken verbatim: a --flag needs no separator
+shs run FILE -- --only lockbox   # the same; one leading `--` is dropped
 shs --profile r7rs               # strict R7RS-small: no SRFIs preloaded
 shs --plugin mypkg -e "(host-verb)"  # install a host plugin, then evaluate
 shs --version
 ```
+
+Everything after the script path is the script's, verbatim: `shs run study.scm
+--only lockbox` binds `("--only" "lockbox")` to `*command-line-args*`, so a
+`--flag` needs no separator; the conventional `--` is accepted and dropped, and
+`shs study.scm --only lockbox` (gosh-style) reads the same way. With no
+arguments the list is `()`. `(command-line)` still answers the whole argv.
 
 In Python, the same language is two calls away:
 

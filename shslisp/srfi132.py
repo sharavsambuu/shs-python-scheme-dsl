@@ -29,18 +29,33 @@ across the seam.
 * A comparator that is not a strict order is the caller's bug: Timsort is fed
   a three-way comparison derived from ``(< a b)`` / ``(< b a)``, and an
   inconsistent predicate yields *a* permutation, never a host crash.
+* **Numeric vectors are accepted (R-06).** ``vector-sort``, ``vector-stable-sort``
+  and ``vector-sorted?`` take an SRFI-160 numeric vector as well as a core
+  ``Vector`` and answer the same type they were handed — an ``f64vector`` in, an
+  ``f64vector`` out. The two complex typecodes have no total order and are
+  refused loudly.
+* **The core comparators sort natively (R-06).** When the ordering predicate is
+  the core ``<`` or ``>`` — recognised by identity, so a program that shadows
+  ``<`` passes a different procedure — and every element is a plain number, the
+  sort is Python's ``sorted`` with no Scheme call per comparison. Every other
+  comparator, and ``<=`` / ``>=`` (not strict orders), keeps the ``cmp_to_key``
+  path and its exact answers.
 """
 
 from __future__ import annotations
 
+from array import array as _array
 from functools import cmp_to_key
 from typing import Any, Callable
 
+from .builtins import _greater, _less
 from .env import Environment
 from .errors import LispError, LispTypeError
 from .evaluator import apply_procedure
+from .srfi160 import _COMPLEX_TYPES, _TYPE_CODES
 from .types import (
     Primitive,
+    Srfi160Vector,
     Vector,
     intern,
     is_nil,
@@ -91,10 +106,28 @@ def _python_list(value: Any, who: str) -> list:
         raise LispTypeError(f"{who}: expected a list, got {value!r}") from None
 
 
-def _python_vector(value: Any, who: str) -> list:
+def _vector_items(value: Any, who: str) -> tuple[list, Any]:
+    """The items of a vector argument and the typecode to rebuild it with (R-06).
+
+    A core ``Vector`` answers ``(items, None)``; an SRFI-160 numeric vector
+    answers ``(items, typecode)`` so the sorted answer keeps its type. The
+    complex typecodes have no order and are refused loudly.
+    """
     if isinstance(value, Vector):
-        return list(value.items)
+        return list(value.items), None
+    if isinstance(value, Srfi160Vector):
+        if value.typecode in _COMPLEX_TYPES:
+            raise LispTypeError(
+                f"{who}: a {value.typecode}vector has no order to sort by"
+            )
+        return list(value.data), value.typecode
     raise LispTypeError(f"{who}: expected a vector, got {value!r}")
+
+
+def _rebuild_vector(items: list, typecode: Any) -> Any:
+    if typecode is None:
+        return Vector(items)
+    return Srfi160Vector(typecode, _array(_TYPE_CODES[typecode], items))
 
 
 def _three_way(ordering: Any) -> Callable[[Any, Any], int]:
@@ -110,6 +143,32 @@ def _three_way(ordering: Any) -> Callable[[Any, Any], int]:
     return compare
 
 
+def _native_direction(ordering: Any) -> int:
+    """``+1`` for the core ``<``, ``-1`` for the core ``>``, ``0`` for anything else.
+
+    Identity against the core primitive's function is the test: a program that
+    shadows ``<`` passes a different procedure and stays on the generic path.
+    """
+    if isinstance(ordering, Primitive):
+        if ordering.fn is _less:
+            return 1
+        if ordering.fn is _greater:
+            return -1
+    return 0
+
+
+def _all_plain_numbers(items: list) -> bool:
+    """True when every element is a plain ``int``/``float`` — the native path's gate.
+
+    Anything else (a string, a fraction, a boolean) keeps the Scheme comparator,
+    whose argument checks and error messages are the contract.
+    """
+    for item in items:
+        if isinstance(item, bool) or not isinstance(item, (int, float)):
+            return False
+    return True
+
+
 # --------------------------------------------------------------------------- #
 #  The six operations                                                          #
 # --------------------------------------------------------------------------- #
@@ -117,16 +176,29 @@ def _three_way(ordering: Any) -> Callable[[Any, Any], int]:
 def _sorted(items: list, ordering: Any) -> list:
     if len(items) < 2:
         return items
+    direction = _native_direction(ordering)
+    if direction and _all_plain_numbers(items):
+        return sorted(items, reverse=direction < 0)
     return sorted(items, key=cmp_to_key(_three_way(ordering)))
+
+
+def _ordered_adjacent(window: list, ordering: Any) -> bool:
+    """``sorted?``: the core comparators check natively, everything else calls Scheme."""
+    direction = _native_direction(ordering)
+    if direction and _all_plain_numbers(window):
+        if direction > 0:
+            return all(not (right < left) for left, right in zip(window, window[1:]))
+        return all(not (right > left) for left, right in zip(window, window[1:]))
+    for left, right in zip(window, window[1:]):
+        if is_true(apply_procedure(ordering, [right, left])):
+            return False
+    return True
 
 
 def _list_sorted(ordering: Any, lis: Any) -> bool:
     order = _expect_ordering(ordering, "list-sorted?")
     items = _python_list(lis, "list-sorted?")
-    for left, right in zip(items, items[1:]):
-        if is_true(apply_procedure(order, [right, left])):
-            return False
-    return True
+    return _ordered_adjacent(items, order)
 
 
 def _list_sort(ordering: Any, lis: Any) -> Any:
@@ -137,20 +209,16 @@ def _list_sort(ordering: Any, lis: Any) -> Any:
 
 def _vector_sorted(ordering: Any, vector: Any, start: Any = False, end: Any = False) -> bool:
     order = _expect_ordering(ordering, "vector-sorted?")
-    items = _python_vector(vector, "vector-sorted?")
+    items, _typecode = _vector_items(vector, "vector-sorted?")
     low, high = _expect_range(start, end, len(items), "vector-sorted?")
-    window = items[low:high]
-    for left, right in zip(window, window[1:]):
-        if is_true(apply_procedure(order, [right, left])):
-            return False
-    return True
+    return _ordered_adjacent(items[low:high], order)
 
 
-def _vector_sort(ordering: Any, vector: Any, start: Any = False, end: Any = False) -> Vector:
+def _vector_sort(ordering: Any, vector: Any, start: Any = False, end: Any = False) -> Any:
     order = _expect_ordering(ordering, "vector-sort")
-    items = _python_vector(vector, "vector-sort")
+    items, typecode = _vector_items(vector, "vector-sort")
     low, high = _expect_range(start, end, len(items), "vector-sort")
-    return Vector(_sorted(items[low:high], order))
+    return _rebuild_vector(_sorted(items[low:high], order), typecode)
 
 
 # --------------------------------------------------------------------------- #

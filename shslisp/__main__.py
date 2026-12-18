@@ -285,7 +285,8 @@ def build_parser() -> argparse.ArgumentParser:
         ),
         epilog=(
             "script arguments after `run FILE' are available to the script "
-            "as the list *command-line-args*"
+            "as the list *command-line-args*; they are taken verbatim, so a "
+            "`--flag' needs no separator (`--' is accepted and dropped)"
         ),
     )
     parser.add_argument(
@@ -380,6 +381,42 @@ def _script_index(argv: List[str]) -> Optional[int]:
     return None
 
 
+def _run_command_index(argv: List[str]) -> Optional[int]:
+    """Index of the ``run`` command token, skipping option values (R-05)."""
+    skip_value = False
+    for index, token in enumerate(argv):
+        if skip_value:
+            skip_value = False
+            continue
+        if token.startswith("-"):
+            skip_value = token in _VALUE_OPTIONS
+            continue
+        return index if token == "run" else None
+    return None
+
+
+def _split_script_args(argv: List[str]) -> tuple[List[str], Optional[List[str]]]:
+    """Split the tokens that belong to the script off the command line (R-05).
+
+    ``shs run FILE --only lockbox`` and ``shs run FILE -- --only lockbox`` both
+    bind ``("--only" "lockbox")`` to ``*command-line-args*``: everything after
+    the script path is the script's, verbatim, and one leading ``--`` is the
+    conventional separator and is dropped. Splitting before ``argparse`` sees
+    the tail is what keeps a script's own ``--flag`` from being read as an
+    ``shs`` option.
+    """
+    index = _run_command_index(argv)
+    if index is None:
+        return argv, None
+    file_index = index + 1
+    if file_index >= len(argv):
+        return argv, None  # missing FILE — let argparse report it
+    tail = argv[file_index + 1:]
+    if tail and tail[0] == "--":
+        tail = tail[1:]
+    return argv[:file_index + 1], tail
+
+
 def _dispatch(argv: Optional[List[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     # gosh-style: ``shs program.scm args...`` runs the script. The first
@@ -388,6 +425,7 @@ def _dispatch(argv: Optional[List[str]] = None) -> int:
     script = _script_index(argv)
     if script is not None:
         argv.insert(script, "run")
+    argv, script_args = _split_script_args(argv)
     args = build_parser().parse_args(argv)
 
     try:
@@ -414,7 +452,7 @@ def _dispatch(argv: Optional[List[str]] = None) -> int:
                 args.file,
                 out=sys.stdout,
                 profile=args.profile,
-                script_args=args.args,
+                script_args=script_args if script_args is not None else args.args,
                 extensions=extensions,
             )
         except BrokenPipeError:

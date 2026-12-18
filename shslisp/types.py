@@ -554,6 +554,32 @@ class RandomSource:
 
 
 # --------------------------------------------------------------------------- #
+#  JSON object (SRFI 180, R-07)                                                #
+# --------------------------------------------------------------------------- #
+
+class JsonObject:
+    """An explicitly built JSON object — ``(json-object (k . v) ...)`` (R-07).
+
+    ``json-write`` otherwise infers object-vs-array from the entries, and a
+    two-element list row whose first cell is a string reads as a key/value
+    pair — so one extra cell on one row silently changes a whole document's
+    shape. A :class:`JsonObject` says what it is: ``entries`` is an ordered
+    list of ``(key_text, value)`` pairs and ``json-write`` always serialises it
+    as a JSON object. Opaque, like a random source: the printer writes
+    ``#<json-object>`` and ``json-write`` is the way out — a ``json-read`` of
+    that text answers the ordinary association list.
+    """
+
+    __slots__ = ("entries",)
+
+    def __init__(self, entries: Any = ()) -> None:
+        self.entries: list[tuple[str, Any]] = list(entries)
+
+    def __repr__(self) -> str:  # pragma: no cover - the printer is used instead
+        return "#<json-object>"
+
+
+# --------------------------------------------------------------------------- #
 #  Tagged values — the carrier typed control flow dispatches on               #
 # --------------------------------------------------------------------------- #
 

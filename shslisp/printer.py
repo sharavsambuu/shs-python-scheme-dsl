@@ -20,6 +20,7 @@ from .types import (
     EOF,
     ErrorObject,
     HashTable,
+    JsonObject,
     Keyword,
     Macro,
     MutableString,
@@ -100,6 +101,10 @@ def to_string(value: Any, write: bool = False) -> str:
         # Opaque, like a port: the *state* is what round-trips (through
         # `random-source-state-ref`, a string), never the source itself.
         return "#<random-source>"
+    if isinstance(value, JsonObject):
+        # Opaque: `json-object-entries` reads the pairs back, `json-write`
+        # serialises them. The printer never guesses at a JSON spelling.
+        return "#<json-object>"
     if isinstance(value, Tagged):
         # A tagged value prints as its constructor call: ``(define-variant
         # result (ok value) ...)`` makes ``(ok 3)``. It reads back as a *list*
