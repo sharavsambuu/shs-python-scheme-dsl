@@ -1,7 +1,7 @@
 # 02 · fibers — cooperative multitasking over the generator protocol
 
 ```sh
-python -m shslisp run examples/concurrency/02-fibers/fibers.scm
+shs run examples/concurrency/02-fibers/fibers.scm
 ```
 
 A fiber is a **generator**: call it and it runs to its next yield point,
@@ -24,8 +24,9 @@ prompts, and `yield` coroutines (`(srfi 226)`, `(srfi 190)`, `(srfi 18)`), see
 
 - The fibonacci fiber yields 0, 1, 1, 2, 3 — state is real and it survives
   parking.
-- Fibers **cannot block** (a fiber that waits would stall the whole
-  scheduler); they yield and let the scheduler decide. Waiting work belongs
-  in `03-channels` or `04-structured-concurrency`.
+- These generator fibers **yield** and let the scheduler decide; they never
+  park. For a fiber that has to *wait* for another (a channel, a join), see
+  `03-channels` and `04-structured-concurrency`, which use `(srfi 18)`'s
+  cooperative threads and condition variables.
 - The whole runtime — fibers plus scheduler — is ~40 lines of pure Scheme,
   zero interpreter changes.

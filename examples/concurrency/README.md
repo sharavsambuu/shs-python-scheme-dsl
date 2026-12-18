@@ -1,54 +1,55 @@
-# examples/concurrency — eight concurrent shapes for one embedded Scheme
+# examples/concurrency — nine concurrent shapes in pure Scheme
 
-Each folder is a self-contained, runnable example. Every one follows the
-same design rule, which is also this repository's concurrency contract:
+Each folder is a self-contained, runnable **Scheme** program — there is no host
+Python in any of them. The concurrency vocabulary is the language's own:
 
-> **Concurrency machinery lives Python-side, coordination lives Scheme-side,
-> and every task gets its own `make_env()`.** The evaluator is a mutable
-> tree-walker with no internal locking — never share one live environment
-> across OS threads. Sharing is for *values*, not for environments.
+- `(srfi 158)` generators and `(srfi 190)` `yield` coroutines (prelude),
+- `(srfi 226)` delimited prompts and one-shot composable continuations,
+- `(srfi 18)` cooperative threads: `make-thread`, `thread-yield!`,
+  `thread-join!`, `make-mutex`, `make-condition-variable`.
 
 Run any example from the repository root:
 
 ```sh
-python -m shslisp run examples/concurrency/01-generator-pipelines/log_pipeline.scm   # pure Scheme
-python examples/concurrency/03-channels/channels.py                              # host examples
+shs run examples/concurrency/01-generator-pipelines/log_pipeline.scm
+shs run examples/concurrency/03-channels/channels.scm
 ```
 
-| # | Folder | Shape | Mechanism | Cores |
-|---|--------|-------|-----------|-------|
-| 01 | `01-generator-pipelines` | lazy producer→filter→map→consume | S9 generators (in the prelude) | 1 |
-| 02 | `02-fibers` | cooperative fibers + round-robin scheduler | generator protocol, pure Scheme | 1 |
-| 03 | `03-channels` | competing consumers over a shared channel | Python threads + `queue.Queue` | threads (I/O) |
-| 04 | `04-structured-concurrency` | `with-parallel` nursery: join-all, first-error-wins | macro over a Python nursery | threads (I/O) |
-| 05 | `05-parallel-map` | parallel map over CPU-bound Scheme work | `multiprocessing`, env-per-worker | **real cores** |
-| 06 | `06-core-saturation` | Mandelbrot rendered by every core at once | `multiprocessing` pool + progress | **all cores** |
-| 07 | `07-actors` | actors: mailboxes, typed messages, request/reply | threads, one env per actor | threads |
-| 08 | `08-supervision` | supervision: let it crash, restart, give up | 07 + try/except as the crash signal | threads |
-| 09 | `09-srfi-coroutines-and-fibers` | `yield` generators, delimited prompts, cooperative threads + mutex/cv | `(srfi 190)`, `(srfi 226)`, `(srfi 18)` (`CooperativeFiber`) | 1 (baton) |
+(`python -m shslisp run FILE` is the same door.)
+
+| # | Folder | Shape | Mechanism |
+|---|--------|-------|-----------|
+| 01 | `01-generator-pipelines` | lazy producer→filter→map→consume | SRFI 158 generators (prelude) |
+| 02 | `02-fibers` | cooperative fibers + round-robin scheduler | generator protocol, pure Scheme |
+| 03 | `03-channels` | competing consumers over a shared channel | channel = queue + mutex + cv (SRFI 18) |
+| 04 | `04-structured-concurrency` | `with-parallel` nursery: join-all, first-error-wins | macro over SRFI 18 threads |
+| 05 | `05-parallel-map` | chunked `par-map`: one fiber per chunk | SRFI 18 threads, results in input order |
+| 06 | `06-worker-pool` | a pool of workers pulling Mandelbrot rows from one channel | SRFI 18 threads + a work channel |
+| 07 | `07-actors` | actors: mailboxes, typed messages, request/reply | SRFI 18 threads + a mailbox per actor |
+| 08 | `08-supervision` | supervision: let it crash, restart, give up | 07 + `guard` on `thread-join!` |
+| 09 | `09-srfi-coroutines-and-fibers` | `yield` generators, delimited prompts, threads + mutex/cv | `(srfi 190)`, `(srfi 226)`, `(srfi 18)` |
 
 ## How to read the set
 
-01→02 are single-core foundations: *independent activities joined by lazy
-flow* (01) and *a scheduler interleaving parked continuations* (02). 03→04
-add real OS threads for **waiting** work. 05→06 are the multi-core pair:
-the GIL makes CPU-bound threads useless (04's README tells that story with
-a measured 0.85x), so **real cores mean real processes** — 05 is the
-reusable pattern, 06 is the demonstrable spectacle. 07→08 are the capstone:
-the actor pattern, which fits this architecture almost eerily well because
-the design rule above *is* the actor model's first two rules.
+01→02 are the single-fiber foundations: *independent activities joined by lazy
+flow* (01) and *a scheduler interleaving parked generators* (02). 03→06 build
+the cooperative-thread layer on `(srfi 18)`: a channel (03), a nursery that
+joins every task (04), a chunked map (05), and a worker pool (06). 07→08 are
+the capstone: the actor pattern, whose private state and mailboxes fall out of
+the same channel.
 
-## The two walls (stated once, honored everywhere)
+## The walls (stated once, honored everywhere)
 
-1. **R7RS `call/cc` is escape-only**, while suspendable control flow uses
-   `shslisp`'s baton-scheduled `CooperativeFiber` runtime via `(srfi 226)`
-   (delimited prompts & one-shot composable continuations), `(srfi 158)`/`(srfi 190)`
-   (`make-coroutine-generator`, `yield`), and `(srfi 18)` (cooperative threads,
-   mutexes, and condition variables) — see `09-srfi-coroutines-and-fibers`.
-2. **No shared-memory OS threads over one env** — `(srfi 18)` fibers are
-   baton-scheduled (one fiber runs at a time); for true parallel OS threads or
-   processes, actors and nurseries (`03`–`08`) give each worker its own `make_env()`.
+1. **The fibers are cooperative.** `(srfi 18)` threads are baton-scheduled: one
+   runs at a time, and it runs until it yields (`thread-yield!`) or parks on a
+   mutex, a condition variable or `thread-join!`. Concurrency here is
+   *interleaving*, never simultaneous execution — 06 shows a worker pool where
+   a missing `thread-yield!` would let one worker take every task.
+2. **No shared-memory parallelism in the language.** A CPU-bound speedup needs
+   host processes (`multiprocessing`) — a host concern, not a language
+   feature; the examples make no speedup claims.
+3. **`call/cc` is escape-only** (`docs/r7rs.md`); suspending control flow uses
+   `(srfi 226)`, `(srfi 190)` and `(srfi 18)` — see `09`.
 
 Everything here is buildable without touching the interpreter: the examples
-differ only in the primitives their hosts install and the macros their
-Scheme files define.
+differ only in the macros and the small libraries their own Scheme files define.

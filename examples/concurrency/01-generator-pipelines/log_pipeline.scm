@@ -1,7 +1,7 @@
 #!/usr/bin/env shs
 ;; log_pipeline.scm — a lazy log-analysis pipeline, built from generators (S9).
 ;;
-;; Run with:  python -m lisp run examples/concurrency/01-generator-pipelines/log_pipeline.scm
+;; Run:  shs run examples/concurrency/01-generator-pipelines/log_pipeline.scm
 ;;
 ;; The point: every stage is a *closure holding its own position*, and values
 ;; flow one at a time. No stage after the source ever allocates a list of the
@@ -9,8 +9,8 @@
 ;; concurrency of a gentle kind: producer and consumer are independent
 ;; activities joined by a lazy channel, all in one address space.
 ;;
-;; (The multi-core versions of this idea live in 05-parallel-map and
-;; 06-core-saturation; this one is the single-core foundation they relax.)
+;; (The cooperative-thread versions of this idea live in 03-channels through
+;; 06-worker-pool; this one is the single-fiber foundation they relax.)
 
 ;; --- the data: web-server log lines, already fielded -------------------------
 ;; (time path status ms) — fielded up front so the example stays about the

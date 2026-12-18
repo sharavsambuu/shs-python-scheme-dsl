@@ -32,6 +32,15 @@ surfaced while running the Stage 11B studies of `shs-scheme-trading-exps`:
   answers the two-plain-number case of `+`, `=`, `<`, `>` directly. The 100k tail
   loop went **2.42 s → 1.32 s** (~1.8×) with **identical** step counts
   (`(spin 100)` = 1121 steps, `(+ 1 2)` = 4).
+- **`examples/concurrency/` is pure Scheme** — nine self-contained `.scm`
+  programs, no host Python: `03-channels`, `04-structured-concurrency`,
+  `05-parallel-map`, `07-actors` and `08-supervision` are rebuilt on `(srfi 18)`
+  cooperative threads (a channel = queue + mutex + condition variable, a
+  `with-parallel` nursery, a chunked `par-map`, mailboxes with request/reply, a
+  supervisor that restarts a crashed actor), and `06-core-saturation` (a
+  `multiprocessing` demo) is replaced by `06-worker-pool`, a pool of workers
+  pulling Mandelbrot rows from a shared channel. Every example runs with
+  `shs run FILE`.
 
 Suite: 1324 passed (was 1286 on 0.3.1).
 

@@ -129,7 +129,13 @@ Runnable scripts live in [`examples/`](examples/):
 ```sh
 shs run examples/fizzbuzz.scm          # a first script
 python examples/embed_inventory_host.py  # a generic Python host (no Tetris!)
+shs run examples/concurrency/01-generator-pipelines/log_pipeline.scm  # pure-Scheme concurrency
 ```
+
+[`examples/concurrency/`](examples/concurrency/README.md) is nine runnable,
+**pure-Scheme** concurrency examples — generators, channels, a nursery, a
+chunked map, a worker pool, actors, supervision, and the SRFI concurrency layer
+(`(srfi 158)`, `(srfi 190)`, `(srfi 226)`, `(srfi 18)`).
 
 ```scheme
 (let ((word " thanks "))

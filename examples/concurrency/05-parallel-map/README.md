@@ -1,35 +1,31 @@
-# 05 · parallel map — CPU-bound Scheme work on many cores
+# 05 · parallel map — a chunked map over cooperative workers
 
 ```sh
-python examples/concurrency/05-parallel-map/parallel_map.py
+shs run examples/concurrency/05-parallel-map/parallel_map.scm
 ```
 
-The reusable multi-core pattern: a `multiprocessing` pool where every
-worker process builds **its own** `make_env()` once (in the pool
-initializer) and then answers `parallel-map`-shaped requests. The workload
-counts primes in eight ranges with a trial-division `prime?` written in
-Scheme — deliberately naive, honestly CPU-bound.
+The data-parallel sibling of 04's nursery: `par-map` splits the input into
+contiguous chunks, runs one fiber per chunk, and joins the results back in
+input order.
 
-## Measured on a 24-core machine
-
-```
-sequential:  13.718s  (one core)
-pool:         2.803s  (8 processes on 24 cores)
-speedup:      4.89x
+```scheme
+(par-map count-primes ranges 8)
 ```
 
-## The rules that make it work
+The workload counts the primes in eight ranges of `[2, 3000)` with a
+trial-division `prime?` written in Scheme. Each chunk yields every 64
+candidates — that is what lets the fibers interleave: a cooperative fiber runs
+until it yields or parks.
 
-- **Env-per-process.** Envs are cheap and self-contained; there is no
-  shared state to break. This is the multiprocessing reading of the
-  example set's design rule.
-- **Source crosses the seam, closures don't.** The Scheme function ships
-  to workers as a string and is evaluated in each worker's env.
-- **Plain data crosses back.** Numbers pickle cleanly; schemes, closures,
-  and envs do not. Design the task boundary around data.
-- Threads would not do this: the GIL serializes CPU-bound Python (04
-  measured it at 0.85x). Processes each carry their own interpreter and
-  their own GIL — that is where the cores come from.
+## What to notice
 
-The demonstrable sibling — same shape, scaled to every core, with a
-picture — is `06-core-saturation`.
+- **Same answer, same order.** The `par-map` column equals the sequential one,
+  element for element — chunk order is preserved by the join.
+- **Same work.** These fibers take turns on one scheduler: there is no wall-clock
+  speedup, and the example claims none. True CPU parallelism needs host
+  processes, which is a host concern, not a language feature.
+- `par-map` is ~20 lines of Scheme: `chunks` + `make-thread` per chunk +
+  `map thread-join!` — the same join discipline as 04.
+
+The dynamic-work sibling — workers pulling tasks from a channel until it
+closes — is `06-worker-pool`.

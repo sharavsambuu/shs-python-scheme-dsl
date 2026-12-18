@@ -1,7 +1,7 @@
 # 09 · SRFI coroutines & fibers — `(srfi 226)`, `(srfi 158)`/`(srfi 190)`, and `(srfi 18)`
 
 ```sh
-python -m shslisp run examples/concurrency/09-srfi-coroutines-and-fibers/srfi_coroutines_and_fibers.scm
+shs run examples/concurrency/09-srfi-coroutines-and-fibers/srfi_coroutines_and_fibers.scm
 ```
 
 While `01` and `02` build generators and a round-robin scheduler by hand in

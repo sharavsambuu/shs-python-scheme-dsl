@@ -1,7 +1,7 @@
 # 01 · generator pipelines — independent activities joined by lazy flow
 
 ```sh
-python -m shslisp run examples/concurrency/01-generator-pipelines/log_pipeline.scm
+shs run examples/concurrency/01-generator-pipelines/log_pipeline.scm
 ```
 
 Two pipelines over web-server logs, built entirely from the S9 generator
@@ -24,5 +24,5 @@ library that ships in every environment:
 - The interpreter's per-evaluation step budget is the backstop for runaway
   infinite pipelines; 20000 events was chosen to stay inside it.
 
-This is concurrency's gentle single-core foundation; the multi-core
-relaxations live in `05-parallel-map` and `06-core-saturation`.
+This is concurrency's gentle single-core foundation; the cooperative-thread
+relaxations live in `03-channels` through `06-worker-pool`.

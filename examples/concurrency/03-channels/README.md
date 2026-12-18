@@ -1,22 +1,24 @@
 # 03 · channels — competing consumers on a shared channel
 
 ```sh
-python examples/concurrency/03-channels/channels.py
+shs run examples/concurrency/03-channels/channels.scm
 ```
 
-Two worker threads pull orders from one shared work channel, process them
-(each in its **own** `make_env()`), and push results to a results channel
-that the main thread drains. The Scheme side defines the worker behavior;
-the Python side owns the threads and the queues.
+Two worker fibers pull orders from one shared work channel, process them, and
+push results to a results channel that the main fiber drains. Everything is
+Scheme: a **channel** is a queue, a mutex and a condition variable from
+`(srfi 18)`; a **worker** is a cooperative thread from the same library.
 
 ## What to notice
 
-- The transcript interleaves: worker-a and worker-b pick up orders
-  milliseconds apart, genuinely at the same time.
-- The work here is `spin-ms` (standing in for I/O) — **waiting** is what
-  threads are good at. CPU-bound work in Python threads gains nothing
-  (the GIL; measured honestly in `04`), so real cores live in 05/06.
-- One lock exists in this file — `PRINT_LOCK`, to keep transcript lines
-  from interleaving. Zero locks protect the *work*: each worker's state is
-  its own env; the channel is the only shared thing.
-- Poison pills (`'done`) shut workers down; the join proves no orphans.
+- The transcript interleaves: worker-a and worker-b take turns at the channel.
+- `ch-get!` on an empty channel **parks** the fiber on the condition variable,
+  and the scheduler hands the baton to the next runnable fiber — waiting is a
+  scheduling decision, not a busy loop.
+- No lock protects the *work*: each worker's state is its own local bindings;
+  the channel is the only thing the two fibers share. Cooperative fibers run one
+  at a time, so even the log needs no lock.
+- Poison pills (`'done`) shut the workers down; `thread-join!` proves no fiber
+  is left behind.
+- The fibers are **cooperative**: they interleave, they never run at the same
+  instant — see the top-level `examples/concurrency/README.md` for the walls.
