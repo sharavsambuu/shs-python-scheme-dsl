@@ -16,8 +16,7 @@ closure are the whole mechanism. What is pinned here:
 * **the loud deviations** — ``make-coroutine-generator`` and
   ``make-for-each-generator`` need re-entrant continuations and fail loudly.
 
-The plan this implements is S12 in ``docs/SRFI_TASKS.md``; the matrix row is
-in ``docs/srfi.md``.
+The matrix row for S12 is in ``docs/srfi.md``.
 """
 from __future__ import annotations
 

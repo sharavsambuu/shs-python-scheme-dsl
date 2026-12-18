@@ -3,9 +3,8 @@
 ``tests/test_tutorial.py`` guards ``docs/lisp_tutorial/`` — every link, every
 referenced file, every cited test. The top-level pages (``README.md`` and the
 ``docs/*.md`` matrices) had no such guard, and it cost the project: three of
-them cite task ledgers (``docs/R7RS_TASKS.md``, ``docs/SRFI_TASKS.md``) that
-were never committed, and the full suite stayed green while the documents
-pointed at files that did not exist. This file is the machine that catches
+them cited task ledgers that were never committed, and the full suite stayed
+green while the documents pointed at files that did not exist. This file is the machine that catches
 that class of drift.
 
 Three checks, each of which can catch a real rot:

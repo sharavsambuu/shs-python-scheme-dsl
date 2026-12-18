@@ -85,8 +85,7 @@ friends). The coroutine-shaped constructors, `make-coroutine-generator` and
 `make-for-each-generator`, are powered by `shslisp`'s baton-scheduled
 cooperative fibers (see chapter [31](31-coroutines-fibers-and-delimited-control.md)
 and `(srfi 190)` for `coroutine-generator` and `yield`). The S9 `generator-end`
-sentinel and other notes are in `docs/srfi.md`; the ledger entry is S12 in
-`docs/SRFI_TASKS.md`.
+sentinel and other notes are in `docs/srfi.md`.
 
 ## Try it
 

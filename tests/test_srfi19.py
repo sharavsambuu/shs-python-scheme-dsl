@@ -12,8 +12,7 @@ scoped by the library entry in ``shslisp/library.py``. What is pinned here:
 * **the deviations, loudly** — no TAI or thread clocks, no leap seconds, and
   comparisons that refuse mixed types.
 
-The plan this implements is S10 in ``docs/SRFI_TASKS.md``; the matrix row is
-in ``docs/srfi.md``.
+The matrix row for S10 is in ``docs/srfi.md``.
 """
 from __future__ import annotations
 

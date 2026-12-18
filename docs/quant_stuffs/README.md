@@ -7,7 +7,7 @@
 > real type story — while the **compute stays on the Python side**
 > (pandas/numpy for data engineering, numpy/numba for the hot kernels), handed
 > to the engine one `f64vector` per column through the buffer protocol. The
-> seam is the design ([S11](../SRFI_TASKS.md): "strategy logic reads unboxed
+> seam is the design (S11: "strategy logic reads unboxed
 > doubles and the hot loops stay on the Python side of the seam"). The goal is
 > not to make Scheme execute numeric loops quickly; it is to keep the
 > interpreter out of the hot path while making the part you change every day
@@ -1183,9 +1183,9 @@ are Scheme; the core stays zero-dependency.** What remains is the **host half**
 - **A golden-backtest harness.** One command that replays a snapshot and
   compares the ledger, including costs and reconciliation.
 
-A candidate like this enters [`../SRFI_TASKS.md`](../SRFI_TASKS.md) only after
-it states its user value and passes the "meets its semantics or fails loudly"
-gate — the same bar S10–S18 cleared.
+A candidate like this enters the SRFI layer (see [`../srfi.md`](../srfi.md))
+only after it states its user value and passes the "meets its semantics or
+fails loudly" gate — the same bar S10–S18 cleared.
 
 ## 18. How to verify
 

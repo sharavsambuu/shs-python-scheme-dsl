@@ -7,7 +7,7 @@ the trading host's ``sort-agents-desc`` did exactly that on every bar. The
 comparator is still the caller's Scheme procedure; only the call loop moved
 across the seam.
 
-``docs/SRFI_TASKS.md`` (S15) is the plan this implements. The library entry in
+``docs/srfi.md`` audits this library name by name (S15). The library entry in
 :mod:`shslisp.library` scopes the names; the primitives are core-*backed*
 (installed into the library's own scope on first import), so the strict
 ``r7rs`` profile leaves them import-only.

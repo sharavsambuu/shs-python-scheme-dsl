@@ -119,9 +119,9 @@ tools for closing it:
 - **String interpolation** — a small `syntax-rules` macro over
   `string-append`.
 - **SRFI 19 date-time** — **landed as S10**, core-backed on the Python
-  stdlib with the documented deviations ([`SRFI_TASKS.md`](SRFI_TASKS.md));
-  JSON and regexp stay unscheduled thin Python-seam libraries, exactly the
-  `install_primitives` path chapter
+  stdlib with the documented deviations ([`srfi.md`](srfi.md)); JSON ships as
+  `(srfi 180)` and regexp stays an unscheduled thin Python-seam library,
+  exactly the `install_primitives` path chapter
   [28](lisp_tutorial/28-embedding-in-python.md) teaches.
 
 ## Hardening findings (2026-10-31 probe)
@@ -187,8 +187,8 @@ hatch the question assumes is not a workaround; it is the design.
   are genuinely useful for math-heavy sketches.
 - **Building your own DSL** — `syntax-rules`, `define-variant`,
   `variant-match`, hash tables, and `define-library` are the material.
-- **Systematic trading strategy layers** — the trading SRFIs (S10–S12 in
-  [`SRFI_TASKS.md`](SRFI_TASKS.md): time/date, numeric vectors, generators
+- **Systematic trading strategy layers** — the trading SRFIs (S10–S12, audited
+  in [`srfi.md`](srfi.md): time/date, numeric vectors, generators
   and accumulators) plus the Python seam for pandas/numpy/MetaTrader 5. The
   performance wall in *The walls* below sets the shape: per-bar and per-tick
   decision logic in Scheme, bulk vectorized computation in Python — an
@@ -215,14 +215,13 @@ hatch the question assumes is not a workaround; it is the design.
    interactive debugger and a formatter (H10).
 5. **An ecosystem of one.** The SRFI layer covers the useful core; you will
    be writing libraries, not downloading them.
-6. **Trust model — no sandbox (H1).** Lisp is trusted code with the host's
+6. **Trust model — no sandbox.** Lisp is trusted code with the host's
    full privilege (`load`, file I/O, any `install_primitives` primitive,
-   `eval`). Do not run untrusted input. Hardening ledger:
-   [`HARDENING_TASKS.md`](HARDENING_TASKS.md).
-7. **Formatter / LSP (H10) — tech-debt, unscheduled.** No formatter, no
+   `eval`). Do not run untrusted input.
+7. **Formatter / LSP — tech-debt, unscheduled.** No formatter, no
    go-to-definition, no symbol index; `prelude.scm` / `generators.scm` are
-   hand-formatted. The outline is in [`HARDENING_TASKS.md`](HARDENING_TASKS.md)
-   H10 — a located reader (H9, landed) is the first step, a formatter is the
+   hand-formatted. A located reader (`errors.SourceLocation`,
+   `read_all_located`) has landed and is the first step; a formatter is the
    second, LSP is the third; none blocks personal use.
 
 ### The escape hatch, precisely
@@ -335,16 +334,15 @@ ontology layer.
 
 The S9 recommendation below has **landed**: generators are a prelude library
 (`shslisp/generators.scm`), with tests, a chapter ([19](lisp_tutorial/19-generators.md)),
-and a matrix row in [`srfi.md`](srfi.md). The next Tier-3 item by the same
-logic — user value, no interpreter change — is **source locations** for the
-IDE, which is the first step of the numeric/IDE sequence in
-[`SRFI_TASKS.md`](SRFI_TASKS.md) and [`R7RS_TASKS.md`](R7RS_TASKS.md).
+and a matrix row in [`srfi.md`](srfi.md). Source locations for the IDE have
+landed too (a located reader, `errors.SourceLocation`, `read_all_located`) —
+the first step of the IDE track; a formatter and an LSP are the unscheduled
+rest.
 
 **The trading track (landed 2026-11-05).** The domain queue was scheduled and
 shipped the same day: S10 `(srfi 19)` time/date, S11 `(srfi 160 base)` +
 `(srfi 160 f64)` numeric vectors, and S12, the `(srfi 158)` audit of the
-generator prelude — ledger entries in [`SRFI_TASKS.md`](SRFI_TASKS.md).
-Source locations stay the next item on the IDE track.
+generator prelude — all audited in [`srfi.md`](srfi.md).
 
 **The standard-library wave (landed 2026-11-14).** S14–S18: `(srfi 125)` hash
 tables, `(srfi 132)` sorting, `(srfi 64)` a Scheme test API, `(srfi 180)` JSON,
@@ -369,6 +367,5 @@ wave above.
   above.
 - [`srfi.md`](srfi.md) — the SRFI matrix.
 - [`language.md`](language.md) — the one-stop language guide.
-- [`docs/SRFI_TASKS.md`](SRFI_TASKS.md) — the task ledger, where an
-  S9 (generator library) would be entered.
+- [`CHANGELOG.md`](../CHANGELOG.md) — what each release changed.
 

@@ -18,7 +18,7 @@
 ;; The library is prelude: it ships in every environment, under both
 ;; profiles. The `(srfi 158)` library entry scopes these names for the
 ;; import/collision rules; its export list is the SRFI 158 surface audited
-;; name by name against the final specification (docs/SRFI_TASKS.md, S12).
+;; name by name against the final specification (docs/srfi.md, S12).
 
 ;; ------------------------------------------------------------------------- ;;
 ;;  The compatibility sentinel (S9's spelling — deprecated, still accepted)   ;;

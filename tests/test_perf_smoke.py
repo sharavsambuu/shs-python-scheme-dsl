@@ -1,6 +1,6 @@
 """Performance smoke: the wall stated, not measured, is not measured.
 
-H2 from docs/HARDENING_TASKS.md. Tree-walking interpreter on CPython is
+H2. Tree-walking interpreter on CPython is
 host-dependent; these numbers are upper bounds with 10× headroom, not
 benchmarks. They catch *regressions* (a trampoline becoming recursive, the
 budget collapsing) not *optimizations*.

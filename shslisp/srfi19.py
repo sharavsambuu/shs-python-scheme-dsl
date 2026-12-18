@@ -3,8 +3,8 @@
 The Gregorian machinery is exactly what ``datetime`` is for, so this library
 is Python primitives registered in the core floor — the ``(srfi 88)`` way —
 and the ``(srfi 19)`` library entry in :mod:`shslisp.library` only scopes the
-names for the import/collision rules. ``docs/SRFI_TASKS.md`` (S10) is the
-plan this implements.
+names for the import/collision rules. ``docs/srfi.md`` audits this library
+name by name (S10).
 
 **Deviations, decided up front and documented in** ``docs/srfi.md``:
 

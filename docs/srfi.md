@@ -15,8 +15,7 @@
 > library either meets its
 > SRFI's semantics — audited name by name, with the tests to show it — or it
 > fails loudly as "not implemented yet". Nothing is aliased into pretending.
-> The plan and the per-name audit live in
-> [`docs/SRFI_TASKS.md`](SRFI_TASKS.md); the umbrella language
+> The per-name audit lives in this page's tables; the umbrella language
 > contract is [`lisp-dsl.md`](lisp-dsl.md); the base-language matrix is
 > [`r7rs.md`](r7rs.md).
 
@@ -309,7 +308,7 @@ appears here with a reason.
 - The dotted list patterns of SRFI 241 match a proper list's tail; an
   improper `Pair` is not a sequence in this dialect, so `(1 . 2)` patterns
   match no value here.
-- **`(srfi 19)`** is the workhorse subset the ledger scoped (S10), audited
+- **`(srfi 19)`** is the workhorse subset scoped as S10, audited
   against the final specification. The constants `time-tai` and `time-thread`
   exist, but `current-time` **refuses them loudly** — there is no
   leap-second table here and no thread clocks in this interpreter, and
@@ -417,8 +416,8 @@ appears here with a reason.
 
 ## The generator library: prelude, not an SRFI (S9)
 
-Landing alongside the SRFI layer is **`shslisp/generators.scm`** (task S9 in
-[`SRFI_TASKS.md`](SRFI_TASKS.md)): lazy sequences as ordinary closures. A
+Landing alongside the SRFI layer is **`shslisp/generators.scm`**: lazy
+sequences as ordinary closures. A
 generator is a procedure of zero arguments answering the next value, and the
 unique `generator-end` object at exhaustion — no evaluator change, no
 continuations, shipped in both profiles as part of the prelude.
@@ -439,8 +438,7 @@ S9 `generator-end` sentinel note is under [Deviations](#deviations).
 
 ## The trading layer: S10–S12
 
-Three libraries landed (2026-11-05; ledger entries S10–S12 in
-[`SRFI_TASKS.md`](SRFI_TASKS.md)) for the DSL's systematic-trading use —
+Three libraries landed (2026-11-05; S10–S12) for the DSL's systematic-trading use —
 Quant Data Manager 1-minute bars through pandas/numpy, live strategies on
 MetaTrader 5. Each passed the same gate as the SRFIs above: audited name by
 name against the final specification, with the tests to show it.
@@ -470,8 +468,7 @@ records.
 
 ## The standard-library wave: S14–S18
 
-Five libraries landed (2026-11-14; ledger entries S14–S18 in
-[`SRFI_TASKS.md`](SRFI_TASKS.md)) for the jobs a host script reaches for
+Five libraries landed (2026-11-14; S14–S18) for the jobs a host script reaches for
 between strategies: a dictionary that is not a list scan, a sort that is not
 a Scheme merge loop, a test suite, JSON telemetry, and text assembly.
 

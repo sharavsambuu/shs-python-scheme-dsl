@@ -6,7 +6,7 @@ family) is not claimed — the ledger scoped what a trading CLI actually reaches
 for: split a symbol list, join a path, find a needle, trim whitespace, test a
 prefix or a suffix.
 
-``docs/SRFI_TASKS.md`` (S18) is the plan this implements. The library entry in
+``docs/srfi.md`` audits this library name by name (S18). The library entry in
 :mod:`shslisp.library` scopes the names; the primitives are core-*backed*
 (installed into the library's own scope on first import), so the strict
 ``r7rs`` profile leaves them import-only.

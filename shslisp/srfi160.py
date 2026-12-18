@@ -6,7 +6,7 @@ so the buffer protocol is the seam — ``numpy.frombuffer(vec.data)`` wraps an
 ``f64vector``'s doubles with zero copies, and a host can hand a numpy column's
 bytes straight in. The operations are core-backed Python primitives (the
 ``(srfi 88)`` way), so a vectorized backing can serve them without the tree
-walker. ``docs/SRFI_TASKS.md`` (S11) is the plan this implements.
+walker. ``docs/srfi.md`` audits this library name by name (S11).
 
 **Scope** (the ledger's, and it is the audit's):
 

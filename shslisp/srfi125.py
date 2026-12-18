@@ -8,7 +8,7 @@ on average — the point of the library — where ``assoc``/``assq`` scans are
 ``O(N)``, which is what the trading host's correlation matrices and per-symbol
 agent maps were spending trampoline steps on.
 
-``docs/SRFI_TASKS.md`` (S14) is the plan this implements. The library entry in
+``docs/srfi.md`` audits this library name by name (S14). The library entry in
 :mod:`shslisp.library` scopes the names for the import/collision rules; the
 primitives are core-*backed* (installed into the library's own scope on first
 import), never core-bound, so the strict ``r7rs`` profile leaves them

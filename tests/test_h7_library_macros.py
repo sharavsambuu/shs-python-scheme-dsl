@@ -1,6 +1,6 @@
 """H7: syntax-rules in a library cannot reach library-private helpers.
 
-Documents and pins the option-(a) decision on docs/HARDENING_TASKS.md H7:
+Documents and pins the option-(a) decision (H7):
 keep the limitation (no syntax-case / custom ellipsis this round) and teach
 the workaround — export helpers and build the form with defmacro, or keep
 macros at top level. A syntax-rules macro exported from a define-library

@@ -30,10 +30,9 @@ surface — so a program opts in:
 | `(srfi 28)` | `format` with `~a`, `~s`, `~%`, `~~` | the language's own printer |
 | `(srfi 152)` | `string-split`, `string-join`, `string-contains`, `string-trim`, `string-prefix?`, `string-suffix?` | Python `str` |
 
-The claim is deliberately narrow in every case: a *subset* of each SRFI, named
-in [`docs/SRFI_TASKS.md`](../SRFI_TASKS.md) and audited in
-[`docs/srfi.md`](../srfi.md). Everything a page here shows is in the export
-list; nothing is shimmed into pretending.
+The claim is deliberately narrow in every case: a *subset* of each SRFI,
+audited name by name in [`docs/srfi.md`](../srfi.md). Everything a page here
+shows is in the export list; nothing is shimmed into pretending.
 
 ## Sorting: `(srfi 132)`
 
@@ -93,7 +92,7 @@ exported names only. If you need an in-place sort, sort a copy and use
 ## JSON: `(srfi 180)`
 
 `json-read` takes JSON **text** and `json-write` answers it. The value mapping
-is the one the ledger pinned:
+is:
 
 | JSON | Scheme |
 | --- | --- |

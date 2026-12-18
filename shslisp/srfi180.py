@@ -17,7 +17,7 @@ number           unchanged: an integer stays exact, a decimal stays inexact
 string           string
 ===============  ==========================================================
 
-``docs/SRFI_TASKS.md`` (S17) is the plan this implements. The library entry
+``docs/srfi.md`` audits this library name by name (S17). The library entry
 in :mod:`shslisp.library` scopes the names; the primitives are core-*backed*
 (installed into the library's own scope on first import), so the strict
 ``r7rs`` profile leaves them import-only.

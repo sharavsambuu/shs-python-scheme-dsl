@@ -117,8 +117,7 @@ def make_env(
     ``False`` (the default since hardening H6) to omit it. Only an explicit
     ``True`` installs the game bindings; host editions should be installed
     via *extensions* (see :func:`shslisp.embed.install_extension`) — a
-    general-purpose library must not auto-discover a host package by import
-    (``docs/HARDENING_TASKS.md`` H6).
+    general-purpose library must not auto-discover a host package by import.
 
     *profile* selects which SRFI layer is pre-imported: ``"dsl"`` (the
     default) installs every mandatory SRFI with the collision resolutions
@@ -164,7 +163,7 @@ def make_env(
         warnings.warn(
             "make_env(install_tetris=None) is deprecated; pass "
             "install_tetris=True to require the host edition or False (default) "
-            "to omit it — see docs/HARDENING_TASKS.md H6.",
+            "to omit it.",
             DeprecationWarning,
             stacklevel=2,
         )

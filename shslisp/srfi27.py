@@ -14,7 +14,7 @@ run that produced a result must be replayable from the state saved beside it.
     random-source-randomize! random-source-pseudo-randomize!
     random-source-make-integers random-source-make-reals
 
-``docs/SRFI_TASKS.md`` (S19) is the plan this implements. The library entry in
+``docs/srfi.md`` audits this library name by name (S19). The library entry in
 :mod:`shslisp.library` scopes the names; the primitives are core-*backed*
 (installed into the library's own scope on first import), so the strict
 ``r7rs`` profile leaves them import-only.

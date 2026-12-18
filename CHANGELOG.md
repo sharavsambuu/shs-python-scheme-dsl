@@ -2,7 +2,7 @@
 
 ## 0.3.2 — 2026-12-18
 
-The Stage 11B study-session wave (`docs/TRADING_PLATFORM_TASKS.md`, `R-05`–`R-09`),
+The Stage 11B study-session wave (`R-05`–`R-09`),
 surfaced while running the Stage 11B studies of `shs-scheme-trading-exps`:
 
 - **R-05 script arguments** — everything after the script path is the script's,
@@ -41,12 +41,17 @@ surfaced while running the Stage 11B studies of `shs-scheme-trading-exps`:
   `multiprocessing` demo) is replaced by `06-worker-pool`, a pool of workers
   pulling Mandelbrot rows from a shared channel. Every example runs with
   `shs run FILE`.
+- **Docs: the task ledgers are retired** — `docs/HARDENING_TASKS.md`,
+  `docs/R7RS_TASKS.md`, `docs/SRFI_TASKS.md` and `docs/TRADING_PLATFORM_TASKS.md`
+  are removed. The documentation of record is the matrices
+  (`docs/r7rs.md`, `docs/srfi.md`), `docs/capabilities.md`, `docs/language.md`
+  and this changelog; the S/R/H task ids survive only as history here.
 
 Suite: 1324 passed (was 1286 on 0.3.1).
 
 ## 0.3.1 — 2026-12-15
 
-The reproducibility wave (`docs/SRFI_TASKS.md`, `S19`): a random stream that
+The reproducibility wave (`S19`): a random stream that
 replays from a seed, or from the state a run saved beside its results.
 
 - **`(srfi 27)` random sources** — `shslisp/srfi27.py`, all eleven names over
@@ -72,7 +77,7 @@ Suite: 1286 passed (was 1237 on 0.3.0).
 
 ## 0.2.3 — 2026-11-14
 
-Runtime, CLI & standard-library wave (`docs/TRADING_PLATFORM_TASKS.md`, `R-01`–`R-04` and `S14`–`S18`), plus tutorial and quant documentation updates:
+Runtime, CLI & standard-library wave (`R-01`–`R-04` and `S14`–`S18`), plus tutorial and quant documentation updates:
 
 - **R-01 `--plugin` CLI & `SHS_PLUGINS`** — repeatable `--plugin MOD[:ATTR]` flag and `os.pathsep`-separated `SHS_PLUGINS` loader in `shslisp/__main__.py` for `run`, `-e`, and the REPL.
 - **R-02 Multi-frame traceback** — `LispError.traceback` (capped at `TRACEBACK_FRAMES = 32`) and `LispError.format_traceback()`, keeping `str(exc)` one-line; `evaluate_program` accepts `(form, SourceLocation)` pairs from `read_all_located`.
@@ -83,8 +88,8 @@ Runtime, CLI & standard-library wave (`docs/TRADING_PLATFORM_TASKS.md`, `R-01`�
 
 ## 0.2.2 — 2026-11-10
 
-Hardening release. The 2026-11 review findings land as the `docs/HARDENING_TASKS.md`
-ledger (H0–H12), with durable tests for every behaviour change:
+Hardening release. The 2026-11 review findings land as the hardening ledger
+(H0–H12), with durable tests for every behaviour change:
 
 - **H1 trust model** — `README.md` Security section + `capabilities.md` wall 6: Lisp is trusted code, no sandbox.
 - **H2 performance** — `tests/test_perf_smoke.py` (tail 10k, fib 20, map 1k bounds).
@@ -157,7 +162,7 @@ A conformance review of the R7RS-small surface, run from the CLI against the
   already did within a file.
 - The SRFI ledger schedules the trading layer — `(srfi 19)` time and date,
   `(srfi 160)` numeric vectors, and the `(srfi 158)` audit-and-complete of
-  the generator prelude (S10–S12 in `docs/SRFI_TASKS.md`). Documentation
+  the generator prelude (S10–S12). Documentation
   only: importing any of them still fails loudly until a library lands.
 - **The trading layer lands: S10, S11, S12.** `(srfi 19)` time and date —
   core-backed Python primitives with the documented deviations (no TAI, no

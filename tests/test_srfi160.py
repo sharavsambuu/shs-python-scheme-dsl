@@ -15,8 +15,7 @@ here:
 * **the deviations** — ``f64vector-comparator`` does not exist (SRFI 128 is
   not scheduled), and the other eleven per-type full libraries do not exist yet.
 
-The plan this implements is S11 in ``docs/SRFI_TASKS.md``; the matrix rows
-are in ``docs/srfi.md``.
+The matrix rows for S11 are in ``docs/srfi.md``.
 """
 from __future__ import annotations
 

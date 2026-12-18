@@ -61,7 +61,7 @@ strict = false
 warn_return_any = false
 # The interpreter deliberately crosses the Lisp/Python seam with `Any`;
 # the important check is that Lisp-facing functions do not silently
-# change shape — see docs/HARDENING_TASKS.md H4.
+# change shape — the 2026-11 review, H4.
 files = ["shslisp"]
 
 [tool.ruff]

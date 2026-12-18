@@ -163,7 +163,7 @@ name or move it between `KNOWN_MISSING` and the matrix.
 
 - [`lisp-dsl.md`](lisp-dsl.md) — the umbrella contract: R7RS subset + SRFIs +
   default profile + Python seam.
-- [`docs/R7RS_TASKS.md`](R7RS_TASKS.md) — A0–A15, including A13.
-- [`docs/SRFI_TASKS.md`](SRFI_TASKS.md) — S0–S8.
+- [`CHANGELOG.md`](../CHANGELOG.md) — what each release changed, including the
+  R7RS conformance fixes.
 - [`lisp_tutorial/appendix-a-reference.md`](lisp_tutorial/appendix-a-reference.md)
   — the user-facing lookup sheet.

@@ -1,11 +1,11 @@
 # The numeric tower: a design note
 
-> **What this is.** The design decision the ledger gates on
-> ([`R7RS_TASKS.md`](R7RS_TASKS.md)): exact rationals come to the tower
-> (Python's `fractions.Fraction`), complex numbers come only after, and every
-> behaviour this changes is named here *before* any code moves. The order was
-> fixed in the ledger — write the semantics down first, then change what the
-> table says changes, deliberately, in the change that lands rationals.
+> **What this is.** The design decision for extending the tower: exact
+> rationals come to the tower (Python's `fractions.Fraction`), complex numbers
+> come only after, and every behaviour this changes is named here *before* any
+> code moves. The order is fixed here — write the semantics down first, then
+> change what the table says changes, deliberately, in the change that lands
+> rationals.
 >
 > **What this is not.** It is not an implementation. Nothing in `shslisp/`
 > changes until the R-phase tasks below land, each with its tests updated in
@@ -174,11 +174,11 @@ same change, and each is R7RS-correct — that is the whole point of the phase.
 Rows 1–12 and 17–20 of the table: rationals land, those behaviours change
 deliberately, and the KEEP rows stay. Phase C is deliberately *not* decided
 here beyond its ordering — it gets its own table when R is settled, per the
-ledger's gate.
+gate this note sets.
 
 ## Phase C — the complex tower (its own table, as promised)
 
-R has settled: every CHANGE row is live, the suite is green, and the ledger
+R has settled: every CHANGE row is live, the suite is green, and this note
 records it. This is the table the gate asked for. It is a **plan** — nothing
 below is implemented yet, and the tests it cites do not exist until C lands.
 

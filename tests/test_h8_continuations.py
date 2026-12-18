@@ -1,6 +1,6 @@
 """H8: call/cc is escape-only — the one-shot exit works, re-entry does not.
 
-Pins the Tier-1 deliberate gap on docs/HARDENING_TASKS.md H8. This is not a
+Pins the Tier-1 deliberate gap (H8). This is not a
 bug to fix in this round; it is the contract a reader must not re-discover.
 Short-lived escape inside the dynamic extent works; invoking a captured
 continuation after the extent ends raises ContinuationJump. Coroutines /

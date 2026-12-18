@@ -27,7 +27,7 @@ def run(env, source: str):
     return evaluate_program(read_all(source), env)
 
 
-# -- H6: host edition is opt-in, not auto-discovered (docs/HARDENING_TASKS.md)
+# -- H6: host edition is opt-in, not auto-discovered
 def test_make_env_default_does_not_auto_discover_tetris() -> None:
     """make_env() with no args must not try to import tetris.env (H6)."""
     import inspect
@@ -195,7 +195,7 @@ def test_tail_loop_beyond_the_budget_raises(env, monkeypatch) -> None:
     assert STEPS_BUDGET  # the real default is untouched by this test
 
 
-# -- H3: host primitives must not leak host exceptions (docs/HARDENING_TASKS.md)
+# -- H3: host primitives must not leak host exceptions
 def test_host_primitive_zero_division_becomes_lisp_error() -> None:
     """A host lambda doing 1/0 must surface as LispError, not ZeroDivisionError.
 

@@ -54,8 +54,7 @@ the toolbox it asked for.
 The three trading-layer SRFIs (19, 158, 160) landed as S10–S12, the
 standard-library wave (125, 132, 64, 180, 28, 152) as S14–S18, and the
 cooperative-concurrency wave (226, 190, 18, plus coroutine support in 158) in
-`v0.3.0` — see [`docs/SRFI_TASKS.md`](docs/SRFI_TASKS.md) and
-[`docs/srfi.md`](docs/srfi.md).
+`v0.3.0` — see [`docs/srfi.md`](docs/srfi.md).
 
 ## Install
 
@@ -193,7 +192,7 @@ read/write files via ports, `eval`, and call any primitive you expose with
 `install_primitives`. The host is the trust boundary: only publish primitives
 you want Lisp to reach, and do not `run`/`load` untrusted input — it has the
 same privilege as your Python process. This is by design for embedded DSL use
-(game logic, policy layers, config). Hardening ledger: [`docs/HARDENING_TASKS.md`](docs/HARDENING_TASKS.md) H1.
+(game logic, policy layers, config).
 
 ## Embed it in your own Python project
 

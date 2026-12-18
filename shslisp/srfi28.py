@@ -5,7 +5,7 @@ telemetry. ``format`` is the one-call spelling, and it delegates to the
 language's own printer, so ``~a`` and ``~s`` render exactly what ``display``
 and ``write`` would — no second formatting dialect to keep in sync.
 
-``docs/SRFI_TASKS.md`` (S18) is the plan this implements. The library entry in
+``docs/srfi.md`` audits this library name by name (S18). The library entry in
 :mod:`shslisp.library` scopes the name; the primitive is core-*backed*
 (installed into the library's own scope on first import), so the strict
 ``r7rs`` profile leaves it import-only.

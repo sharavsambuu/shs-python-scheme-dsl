@@ -10,10 +10,9 @@
 > job is to turn those tools into a path a newcomer can walk.
 
 > **Honesty note.** Every chapter below is *written and machine-checked*. The
-> table is the map, the ledger records what each landing proved, and — following
-> the rule this repository learned the hard way
-> ([`SRFI_TASKS.md`](../SRFI_TASKS.md)) — a chapter enters this folder only when
-> its examples ship machine-checked; [`tests/test_practical.py`](../../tests/test_practical.py)
+> table is the map, and — following the rule this repository learned the hard
+> way — a chapter enters this folder only when its examples ship
+> machine-checked; [`tests/test_practical.py`](../../tests/test_practical.py)
 > runs them. Where a chapter and a test disagree, the test wins.
 
 ## The division of labour
@@ -41,7 +40,7 @@ where they have practical jobs rather than abstract ones.
 | **P5** | [Shipping an extension](p5-shipping-an-extension.md) | A worked host primitive: `install_primitives`, extensions as a shippable vocabulary, the three install-time refusals, the guest side of `*command-line-args*`, and shipping the same extension to the command with `--plugin` / `SHS_PLUGINS` | [`shslisp/embed.py`](../../shslisp/embed.py), [`shslisp/__main__.py`](../../shslisp/__main__.py), [`tests/test_embed.py`](../../tests/test_embed.py), chapter [28](../lisp_tutorial/28-embedding-in-python.md) |
 | **P6** | [Testing Lisp from the host](p6-testing-lisp-from-the-host.md) | The pattern this repository runs on: `run_script` from pytest, guest-side `checked` self-checks and `(srfi 64)` suites, and the rule for which side a test belongs on | [`tests/test_exercises.py`](../../tests/test_exercises.py), [`tests/test_tutorial.py`](../../tests/test_tutorial.py), [`tests/test_embed.py`](../../tests/test_embed.py), [`shslisp/srfi64.scm`](../../shslisp/srfi64.scm) |
 
-## The ledger
+## What each chapter landed
 
 *(All seven chapters have landed. Every gate below was checked the day it
 landed; the machine-checked ones stay checked by `tests/test_practical.py`.)*
@@ -58,7 +57,7 @@ landed; the machine-checked ones stay checked by `tests/test_practical.py`.)*
 
 ### The gates
 
-A chapter lands when all of these hold — the same gates the SRFI ledger uses,
+A chapter lands when all of these hold — the same gates the SRFI layer uses,
 minus nothing:
 
 1. **Its user value is stated in one sentence** a newcomer would recognise
@@ -85,7 +84,7 @@ together (an extension wants a test).
 
 - [`docs/lisp_tutorial/README.md`](../lisp_tutorial/README.md) — the language
   and ideas track this handbook assumes
-- [`docs/SRFI_TASKS.md`](../SRFI_TASKS.md) — the ledger style this page follows
+- [`docs/srfi.md`](../srfi.md) — the SRFI matrix this page's claims follow
 - [`docs/capabilities.md`](../capabilities.md) — what the interpreter is fit for,
   and the walls
 - [`README.md`](../../README.md) — the map of all of it

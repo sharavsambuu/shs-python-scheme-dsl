@@ -11,15 +11,15 @@ four questions in one place:
 4. **How does Python fit?** The Python seam is a first-class feature, not an
    escape hatch.
 
-The per-name truth lives in `docs/r7rs.md` (R7RS) and `docs/srfi.md` (SRFIs).
-This page is the contract those matrices implement. The work is tracked in
-[`docs/R7RS_TASKS.md`](R7RS_TASKS.md) and
-[`docs/SRFI_TASKS.md`](SRFI_TASKS.md).
+The per-name truth lives in [`docs/r7rs.md`](r7rs.md) (R7RS) and
+[`docs/srfi.md`](srfi.md) (SRFIs). This page is the contract those matrices
+implement, and [`CHANGELOG.md`](../CHANGELOG.md) records what each release
+changed.
 
-> **Status.** The interpreter is mid-migration. The R7RS tasks (A0–A15) and the
-> SRFI tasks (S0–S8) are the plan; until they land, a name described here may
-> still be missing. Do not read this page as “all of this already runs”. The
-> matrices are the checkable truth, and the tests are the final word.
+> **Status.** The R7RS-small subset and the SRFI layer are landed; a name
+> described here that the matrices do not list may still be missing. Do not
+> read this page as “all of this already runs”. The matrices are the checkable
+> truth, and the tests are the final word.
 
 ## The one-paragraph version
 
@@ -139,8 +139,8 @@ not an accident.
 
 | Layer | What it gives | Where it is specified |
 | --- | --- | --- |
-| **R7RS-small subset** | Reader, evaluator, tail calls, closures, the base procedures, `(scheme base)`, `(scheme write)` | `docs/r7rs.md`, [`docs/R7RS_TASKS.md`](R7RS_TASKS.md) |
-| **SRFI layer** | SRFI 1, 26, 88, 89, 197, 241, plus the trading layer: 19, 158, 160 base/f64 (S10–S12) | `docs/srfi.md`, [`docs/SRFI_TASKS.md`](SRFI_TASKS.md) |
+| **R7RS-small subset** | Reader, evaluator, tail calls, closures, the base procedures, `(scheme base)`, `(scheme write)` | [`docs/r7rs.md`](r7rs.md) |
+| **SRFI layer** | SRFI 1, 26, 88, 89, 197, 241, plus the trading layer (19, 158, 160 base/f64, S10–S12) and the standard-library wave (125, 132, 64, 180, 28, 152, S14–S18) | [`docs/srfi.md`](srfi.md) |
 | **Python seam** | `install_primitives`, `install_extension`, `make_env`, `run`, `load_lisp` | `shslisp/embed.py`, chapter [28](lisp_tutorial/28-embedding-in-python.md) |
 
 ### R7RS-small: the honest claim
@@ -374,5 +374,4 @@ Update the page in the same change.
 - [Chapter 10 — railway-oriented programming](lisp_tutorial/22-railway-oriented.md)
 - [Chapter 21 — embedding in Python](lisp_tutorial/28-embedding-in-python.md)
 - [Appendix A — reference](lisp_tutorial/appendix-a-reference.md)
-- [`docs/R7RS_TASKS.md`](R7RS_TASKS.md)
-- [`docs/SRFI_TASKS.md`](SRFI_TASKS.md)
+- [`CHANGELOG.md`](../CHANGELOG.md) — what each release changed
