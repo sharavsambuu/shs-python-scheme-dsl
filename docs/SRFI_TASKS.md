@@ -43,7 +43,10 @@ implemented, and importing it fails, naming `(srfi 241)`.
 on 2026-11-05 and landed the same day; the standard-library wave (S14–S18)
 was scheduled and landed on 2026-11-14 — the entries below are the record.
 Nothing else is open. The R7RS-track candidates — source locations, the
-numeric-tower follow-ups — live in [`R7RS_TASKS.md`](R7RS_TASKS.md).)*
+numeric-tower follow-ups — live in [`R7RS_TASKS.md`](R7RS_TASKS.md).
+Library-level improvements to already-landed SRFIs (not new claims) are tracked
+in the R-track of [`TRADING_PLATFORM_TASKS.md`](TRADING_PLATFORM_TASKS.md) —
+`R-06` for `(srfi 132)`, `R-07` for `(srfi 180)`.)*
 
 ### ~~S10 — `(srfi 19)`: time and date~~ — landed
 

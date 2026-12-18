@@ -64,3 +64,169 @@ The DSL profile's feature list is pinned by `tests/test_profile.py`, so the
 wave deliberately does not extend it. The audited export lists live in
 `shslisp/library.py`; the locked surface test is
 `tests/test_s14_to_s18_srfis_tdd.py`.
+
+---
+
+## 3. Stage 11B Study Session Track (`R-05`–`R-09`)
+
+> **Why this wave exists.** These tasks were surfaced while running the Stage 11B
+> pre-registered studies (49–58) of `shs-scheme-trading-exps` on 2026-12-18, and
+> mirror the `shslisp`-side findings of that repo's DSL review
+> (`F-1`–`F-15`, 2026-12). Only the findings that belong to `shslisp` itself are
+> recorded here; the host-side ones (F-2 aggregation kernels, F-6 research-seam
+> sprawl, F-8 data loading, F-9–F-15 study workflow) stay in that review and its
+> follow-ups. Every number quoted below was measured on the 0.3.1 build
+> (Windows, Python 3.14). R-06 and R-07 are improvements to libraries already
+> landed as S15 and S17 — they add no new SRFI claim.
+
+| ID | Task | Priority | Status | Primary Files |
+|---|---|---|---|---|
+| `R-05` | `shs run FILE --flag` script args without `--`, and a documented `*command-line-args*` | P1 | OPEN | `shslisp/__main__.py`, `docs/language.md`, `README.md` |
+| `R-06` | `(srfi 132)` numeric sort: accept an `f64vector` + a native `<` fast path | P1 | OPEN | `shslisp/srfi132.py`, `docs/srfi.md` |
+| `R-07` | `(srfi 180)` JSON: an explicit `json-object` constructor + the documented object/array inference | P2 | OPEN | `shslisp/srfi180.py`, `docs/srfi.md` |
+| `R-08` | A scoped step-budget override (`call-with-step-budget`) | P2 | OPEN | `shslisp/evaluator.py`, `docs/quant_stuffs/README.md` |
+| `R-09` | Interpreter throughput: numeric hot-loop baseline + per-step cost reduction | P2 | OPEN | `shslisp/evaluator.py`, `docs/quant_stuffs/README.md` |
+
+Suggested order: `R-05` → `R-06` → `R-07` → `R-08` → `R-09` (the first two are
+small and unblock parameterised study scripts and the sort hot path; `R-09` is
+the only one that needs a measurement pass before any code).
+
+### `R-05` — `shs run FILE --flag` without `--`, and a documented `*command-line-args*`
+
+* **Motivation & Origin (measured):** a study script that wants `--only lockbox`
+  or `--workers 6` cannot be written against today's CLI. `shs run FILE --only
+  lockbox` dies in `argparse` with the top-level usage line and exit 1, because
+  the `run` subparser's `args` positional is `nargs="*"` and any token starting
+  with `-` is read as an option; `shs run FILE -- --only lockbox` works and binds
+  `(--only lockbox)` to `*command-line-args*`. Neither `docs/language.md` nor
+  `README.md` mentions the `--` separator — each names `*command-line-args*` on a
+  single line only — so the workaround is undiscoverable. (The trading repo's
+  own headless launcher has the same gap on its side: it never binds the
+  variable, which is why its studies reached for `get-environment-variable`
+  instead.)
+* **Target Design:**
+  1. in `run`, let `args` swallow the rest of the command line verbatim
+     (`argparse.REMAINDER`, or split argv at the first `--` before parsing) so
+     `shs run FILE --only lockbox` binds `("--only" "lockbox")` and the `--`
+     form keeps working;
+  2. document the contract in `docs/language.md` and `README.md`: the list is
+     the tokens after `FILE`, `--` is optional, `(command-line)` still returns
+     the whole argv;
+  3. keep the no-args case unchanged — the variable is simply `()`.
+* **Gate:** `shs run FILE --flag v` and `shs run FILE -- --flag v` bind the same
+  list; a script with no arguments sees `()`; pinned by a new locked TDD test
+  under `tests/`; `tests/test_r01_plugin_cli_tdd.py` stays green (the gosh-style
+  scan must not treat a script's `--flag` as an `shs` option).
+
+* **Gate:** `shs run FILE --flag v` and `shs run FILE -- --flag v` bind the same
+  list; a script with no arguments sees `()`; pinned by a new locked TDD test
+  under `tests/`; `tests/test_r01_plugin_cli_tdd.py` stays green (the gosh-style
+  scan must not treat a script's `--flag` as an `shs` option).
+
+### `R-06` — `(srfi 132)` numeric sort: accept an `f64vector`, and a native `<` fast path
+
+* **Motivation & Origin (measured):** two gaps in one library, both hit while
+  sorting statistic vectors in the Stage 11B studies.
+  1. **An `f64vector` is rejected.** `(vector-sort < v)` over an `(srfi 160 f64)`
+     vector raises `LispTypeError: vector-sort: expected a vector, got
+     #<f64vector of 50000>` — the argument gate only accepts the core `Vector`,
+     so the numeric-vector library and the sorting library do not compose.
+     `docs/srfi.md` lists the mutation/median deviations but says nothing about
+     numeric vectors, so this is an undocumented wall rather than a declared one.
+  2. **Every comparison calls back into Scheme.** `(list-sort < xs)` over 50,000
+     integers took **2.32 s** wall, against **0.012 s** for Python's `sorted` on
+     the same list (≈ 190×): the C Timsort is fine, the cost is the
+     `cmp_to_key` three-way adapter calling the Scheme comparator through
+     `apply_procedure` on every comparison. The trading host sorts 419,690
+     floats twice per symbol, so this is the hottest non-kernel call of a
+     research campaign.
+* **Target Design:**
+  1. accept an `f64vector` (and any SRFI-160 numeric vector that exposes its
+     buffer) in `vector-sort`, `vector-stable-sort` and `vector-sorted?`,
+     answering the same type it was handed;
+  2. when the comparator is the core `<`, `>`, `<=` or `>=` (an identity check
+     against the primitive object), sort natively — `sorted(items)` /
+     `sorted(items, reverse=True)` — with no closure call per comparison; every
+     other comparator keeps the `cmp_to_key` path exactly as it is;
+  3. write both rules into `docs/srfi.md`: the numeric-vector acceptance and the
+     fast-path contract (same answer, shorter route).
+* **Gate:** `(vector-sort < #f64(3.0 1.0 2.0))` answers `#f64(1.0 2.0 3.0)`; the
+  `f64vector` rejection becomes a fixed test; the fast path and the closure path
+  return identical results on a randomized property test; a bounded 50k-sort
+  perf case joins the `tests/test_perf_smoke.py` style; the locked surface test
+  `tests/test_s14_to_s18_srfis_tdd.py` stays green.
+
+### `R-07` — `(srfi 180)` JSON: an explicit `json-object` constructor, and the rule written down
+
+* **Motivation & Origin (measured):** `json-write` infers object-vs-array from
+  the entries: a proper list of two elements whose first element is a
+  string/symbol/keyword *is* a key/value pair. So
+  `(json-write (list (cons "a" 1) (list "b" 2)))` answers `{"a": 1, "b": 2}`
+  while `(json-write (list (list "a" 1 2) (list "b" 2)))` answers
+  `[["a", 1, 2], ["b", 2]]` — one extra cell on one row silently changes the
+  whole document's shape. Study payloads built by hand hit this, and the
+  inference rule (in `shslisp/srfi180.py`'s object check) is documented nowhere
+  in `docs/srfi.md`.
+* **Target Design:**
+  1. an explicit constructor `(json-object (k . v) ...)` returning an opaque
+     value that `json-write` always serialises as a JSON object, plus
+     `(json-object? x)`; inside one, a two-element list is a key/value entry and
+     nothing else;
+  2. keep the implicit inference for backwards compatibility and write the rule
+     down in `docs/srfi.md` (the SRFI 180 deviations list) with the two example
+     outputs above;
+  3. keep `(srfi 180)` import-only in both profiles; the new names join the
+     audited export list in `shslisp/library.py`.
+* **Gate:** `(json-write (json-object (cons "a" 1) (cons "b" (list 1 2))))`
+  answers `{"a": 1, "b": [1, 2]}`; a two-element list row inside `json-object`
+  is an entry; every existing inference case is unchanged; the locked surface
+  test `tests/test_s14_to_s18_srfis_tdd.py` is updated in the same change; a
+  `json-read` → `json-write` round trip stays stable.
+
+### `R-08` — A scoped step-budget override (`call-with-step-budget`)
+
+* **Motivation & Origin:** `STEPS_BUDGET` is a module global in
+  `shslisp/evaluator.py` (five million steps). A script that legitimately needs
+  more has no supported way to ask: the only options are editing the constant or
+  monkeypatching the module — which is what the trading repo's headless launcher
+  does (assign the global around the call, restore it in a `finally`). `measure_steps`
+  and `measure_calls` exist as Python helpers, but no scoped override does.
+  `docs/quant_stuffs/README.md` §17 already lists "A configurable step budget or
+  a chunking helper" as a want.
+* **Target Design:** a core primitive `(call-with-step-budget N thunk)` that
+  installs `N` as the budget for the dynamic extent of `thunk` and restores the
+  previous value on normal return and on escape (an error unwinds through the
+  same `finally`); document it next to `measure_steps` in the step-budget section
+  of `docs/quant_stuffs/README.md`.
+* **Gate:** a thunk that exceeds the default budget raises `LispBudgetError`
+  outside the override and completes inside `(call-with-step-budget 10000000
+  (lambda () ...))`; the budget after the call is the one before it, including
+  when the thunk raises; nested overrides restore in LIFO order; pinned by a new
+  locked TDD test under `tests/`.
+
+### `R-09` — Interpreter throughput: a numeric hot-loop baseline, then per-step cost
+
+* **Motivation & Origin (measured):** a 100,000-iteration tail loop
+  `(let loop ((i 0) (acc 0)) (if (= i 100000) acc (loop (+ i 1) (+ acc 1))))`
+  takes **2.42 s** on this build (≈ 41k iterations/s); the trading repo's review
+  measured ≈ 18k iter/s for a heavier rule body. That ceiling is what pushed
+  every Stage 11B study into Python runners: a per-bar Scheme loop over a
+  ten-year M30 series (≈ 100k bars × 4 slices) is minutes, not seconds. `R-03`
+  already cut 17–26% with dispatch fast paths; what remains is the per-step cost
+  itself, and there is no written baseline for it.
+* **Target Design:**
+  1. **measure first, not a rewrite:** profile the loop above with
+     `measure_calls` and a Python `cProfile` pass, and write the per-step
+     breakdown (dispatch vs `apply_procedure` vs numeric primitives) into the
+     performance section of `docs/quant_stuffs/README.md`, so the next change has
+     a number to beat;
+  2. then the cheapest wins in `shslisp/evaluator.py` — for the fixed-arity
+     numeric primitives (`+`, `-`, `<`, `=`), call the primitive directly instead
+     of building an `args` list and going through the generic `apply_procedure`
+     frame per application; no new special form, no change to evaluation order;
+  3. hold the `R-03` line: **identical step counts** for every existing test, and
+     the `tests/test_perf_smoke.py` bounds still hold.
+* **Gate:** the baseline is written down before the change; the same loop runs at
+  least 1.5× faster; every step-count assertion in the suite is unchanged;
+  `tests/test_r03_profiler_and_fastpath_tdd.py` stays green.
+
