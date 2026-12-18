@@ -886,7 +886,7 @@ why `(f64vector-fold + ...)` with a primitive is fast, while the same fold with
 a Scheme lambda is ~3.5× slower — and why the budget becomes the wall just
 past a million elements for the simplest body.
 
-**R-09: what one trampoline step costs (measured 2026-12-18, 0.3.1).**
+**R-09: what one trampoline step costs (measured 2026-12-18, 0.3.2).**
 `(let loop ((i 0) (acc 0)) (if (= i 100000) acc (loop (+ i 1) (+ acc 1))))`
 took **2.42 s** before the R-09 fast paths and **1.32 s** after (~1.8×), with
 the step count unchanged: 1121 steps for a 100-iteration `(spin 100)` loop and

@@ -75,7 +75,7 @@ wave deliberately does not extend it. The audited export lists live in
 > (`F-1`–`F-15`, 2026-12). Only the findings that belong to `shslisp` itself are
 > recorded here; the host-side ones (F-2 aggregation kernels, F-6 research-seam
 > sprawl, F-8 data loading, F-9–F-15 study workflow) stay in that review and its
-> follow-ups. Every number quoted below was measured on the 0.3.1 build
+> follow-ups. Every number quoted below was measured on the 0.3.2 build
 > (Windows, Python 3.14). R-06 and R-07 are improvements to libraries already
 > landed as S15 and S17 — they add no new SRFI claim.
 
