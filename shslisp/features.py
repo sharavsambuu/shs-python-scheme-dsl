@@ -45,6 +45,10 @@ def feature_symbols(extra: list = ()) -> list:
     if architecture:
         names.append(architecture)
     names.append("ieee-float")
+    if os.environ.get("SHS_DEBUG"):
+        # SRFI 145: a debug build reports `assume` failures; without the
+        # feature the check compiles out.
+        names.append("debug")
     names.extend(extra)
     return [intern(name) for name in names]
 

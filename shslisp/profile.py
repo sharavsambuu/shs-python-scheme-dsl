@@ -28,6 +28,7 @@ DSL_PROFILE = [
     "(srfi 158)",
     "(srfi 160 base)",
     "(srfi 160 f64)",
+    "(srfi 145)",
 ]
 
 #: The strict R7RS profile: the conformance target. The core and the prelude
@@ -48,6 +49,7 @@ PROFILE_FEATURES = {
         "srfi-19",
         "srfi-158",
         "srfi-160",
+        "srfi-145",
     ],
     "r7rs": [],
 }

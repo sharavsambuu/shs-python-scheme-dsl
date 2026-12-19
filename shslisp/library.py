@@ -798,6 +798,27 @@ def install(env: Environment) -> None:
         _SRFI190_EXPORTS,
         note="Coroutine generators (C-02): coroutine-generator, define-coroutine-generator, yield.",
     )
+    registry[("srfi", "145")] = lisp_file_library(
+        env,
+        ("srfi", "145"),
+        Path(__file__).with_name("srfi145.scm"),
+        ("assume",),
+        note="Assumptions (SRFI 145): (assume obj message ...) — reported in a debug build, compiled out otherwise.",
+    )
+    registry[("srfi", "194")] = lisp_file_library(
+        env,
+        ("srfi", "194"),
+        Path(__file__).with_name("srfi194.scm"),
+        _SRFI194_EXPORTS,
+        note="Random data generators (a subset): integers, reals, booleans, chars, strings, gsampling.",
+    )
+    registry[("srfi", "252")] = lisp_file_library(
+        env,
+        ("srfi", "252"),
+        Path(__file__).with_name("srfi252.scm"),
+        _SRFI252_EXPORTS,
+        note="Property testing (a subset): test-property over SRFI 64, with SRFI 194 generators.",
+    )
     registry[("srfi", "226")] = Library(
         ("srfi", "226"),
         exports=frozenset(_SRFI226_EXPORTS),
@@ -1035,6 +1056,29 @@ _SRFI27_EXPORTS = (
 ).split()
 
 _SRFI190_EXPORTS = ("coroutine-generator", "define-coroutine-generator", "yield")
+
+#: The (srfi 194) surface — a subset (docs/srfi.md): the uniform generators a
+#: property test needs, the source parameter, and gsampling.
+_SRFI194_EXPORTS = (
+    "current-random-source with-random-source make-random-source-generator"
+    " make-random-integer-generator make-random-real-generator"
+    " make-random-boolean-generator make-random-char-generator"
+    " make-random-string-generator gsampling"
+).split()
+
+#: The (srfi 252) surface — a subset (docs/srfi.md): the three property forms,
+#: the simple runner, and the R7RS-small type generators.
+_SRFI252_EXPORTS = (
+    "test-property test-property-error test-property-error-type"
+    " property-test-runner"
+    " boolean-generator char-generator string-generator symbol-generator"
+    " exact-integer-generator exact-rational-generator exact-real-generator"
+    " exact-number-generator inexact-integer-generator inexact-rational-generator"
+    " inexact-real-generator inexact-number-generator"
+    " integer-generator rational-generator real-generator number-generator"
+    " list-generator-of pair-generator-of procedure-generator-of"
+    " vector-generator-of"
+).split()
 
 _SRFI226_EXPORTS = (
     "make-continuation-prompt-tag",

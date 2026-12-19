@@ -18,6 +18,7 @@ Everything else follows from the reader's quote expansion:
 """
 from __future__ import annotations
 
+import os
 import sys
 import threading
 from fractions import Fraction
@@ -1948,6 +1949,110 @@ def _srfi241_vector(pattern: Vector, value: Any, binds: dict, catas: list, seen:
     return all(_srfi241_pattern(p, c, binds, catas, seen) for p, c in zip(items, value.items))
 
 
+#: Forms already linted by `_lint_variant_match` (ids of the `variant-match`
+#: forms): the check runs once per form, not once per evaluation.
+_MATCH_LINTED: set = set()
+
+#: (union, missing) pairs already warned about — one line per pair per run.
+_MATCH_LINTED_WARNED: set = set()
+
+
+def _variant_match_clause_tags(expr: list):
+    """(tags, has_else, all_tag_clauses) for a ``variant-match`` form.
+
+    A tag clause's pattern is ``(tag ...)`` with a declared tag, or
+    ``('tag ...)`` with the quote spelled out. ``all_tag_clauses`` is False when
+    any clause is something else (a literal, ``_``, a binder, a nested pattern)
+    — the lint cannot see the union then, and stays quiet.
+    """
+    tags: list = []
+    has_else = False
+    for clause in expr[2:]:
+        if not isinstance(clause, list) or not clause:
+            raise LispSyntaxError("match: each clause is (pattern body...)")
+        pattern = clause[0]
+        if pattern is ELSE:
+            has_else = True
+            continue
+        items, _tail = _pattern_cells(pattern)
+        if not items:
+            return [], has_else, False
+        head = items[0]
+        if isinstance(head, Symbol) and head in _TAG_UNIONS:
+            tags.append(head)
+            continue
+        if (
+            isinstance(head, list)
+            and len(head) == 2
+            and head[0] is QUOTE
+            and isinstance(head[1], Symbol)
+            and head[1] in _TAG_UNIONS
+        ):
+            tags.append(head[1])
+            continue
+        return tags, has_else, False
+    return tags, has_else, True
+
+
+def _lint_variant_match(expr: list) -> None:
+    """Static exhaustiveness check for a ``variant-match`` form (W9-08).
+
+    Runs once per form, at its first evaluation — the earliest a tree-walker
+    can see it. When every clause is a tag clause of one declared union and
+    some tags are missing, the match is *partial*: it covers some of the
+    union and leaves the rest to an ``else`` arm — or to a run-time refusal.
+
+    The lint is opt-in, because the value's union is not knowable statically
+    (a plain list shaped like a tagged value matches a tag pattern too):
+
+    * ``SHS_LINT=1`` — warn on stderr, once per (union, missing) pair, for
+      every partial match;
+    * ``SHS_LINT=strict`` — the same, and a partial match with no ``else``
+      raises ``LispSyntaxError`` naming the union and the missing tags (it
+      could only ever succeed for the tags it covers).
+    """
+    mode = os.environ.get("SHS_LINT", "")
+    if not mode:
+        return
+    key = id(expr)
+    if key in _MATCH_LINTED:
+        return
+    _MATCH_LINTED.add(key)
+    tags, has_else, all_tag_clauses = _variant_match_clause_tags(expr)
+    if not all_tag_clauses or not tags:
+        return
+    unions = {_TAG_UNIONS[tag] for tag in tags}
+    if len(unions) != 1:
+        return
+    union = next(iter(unions))
+    missing = [tag for tag in _VARIANTS[union] if tag not in tags]
+    if not missing:
+        return
+    covered = " ".join(str(tag) for tag in tags)
+    missing_text = " ".join(str(tag) for tag in missing)
+    if mode == "strict" and not has_else:
+        raise LispSyntaxError(
+            "match: no clause matched — this "
+            + str(union)
+            + " is one of "
+            + " ".join(str(tag) for tag in _VARIANTS[union])
+            + "; the clauses cover "
+            + covered
+            + " (missing: "
+            + missing_text
+            + ")"
+        )
+    pair = (union, tuple(missing))
+    if pair not in _MATCH_LINTED_WARNED:
+        _MATCH_LINTED_WARNED.add(pair)
+        sys.stderr.write(
+            f"warning: partial variant-match over {union}: covers {covered}, "
+            f"missing {missing_text}"
+            + (" (the else arm handles them)" if has_else else "")
+            + "\n"
+        )
+
+
 def _step_match(expr: list, env: Environment) -> Any:
     """``(match value (pattern body...) ...)`` — first matching clause wins.
 
@@ -1972,6 +2077,7 @@ def _step_match(expr: list, env: Environment) -> Any:
     """
     if len(expr) < 2:
         raise LispSyntaxError("match: expected (match value (pattern body...)...)")
+    _lint_variant_match(expr)
     value = evaluate(expr[1], env)
     clauses = expr[2:]
     for index, clause in enumerate(clauses):

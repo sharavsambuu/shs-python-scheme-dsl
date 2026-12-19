@@ -46,6 +46,9 @@
 | `(srfi 18)` | supported | core: `shslisp/srfi18.py` (cooperative threads, mutexes, condvars) | `tests/test_c03_srfi18_tdd.py` |
 | `(srfi 27)` | supported | core: `shslisp/srfi27.py` (one Mersenne Twister per source) | `tests/test_s19_srfi27_tdd.py` |
 | `(srfi 204)` | withdrawn | - | importing it fails, naming SRFI 241 |
+| `(srfi 145)` | supported | `shslisp/srfi145.scm` (`assume`; pre-imported by the DSL profile) | `tests/test_srfi145_tdd.py` |
+| `(srfi 194)` | supported (subset) | `shslisp/srfi194.scm` (uniform generators + `gsampling`) | `tests/test_srfi194_252_tdd.py` |
+| `(srfi 252)` | supported (subset) | `shslisp/srfi252.scm` (`test-property` over SRFI 64 + SRFI 194) | `tests/test_srfi194_252_tdd.py` |
 
 ## Layout and the "supported subset" rule
 
@@ -533,6 +536,71 @@ S14–S18, and `tests/test_profile.py` keeps the DSL profile's identifier list
 fixed. A host whose documents need a seed (the `learning-drl` DSL imports
 `(srfi 27)` once in its compiler, so every agent document inherits it) says so
 where it means it.
+
+## Guardrails and property tests: SRFI 145, 194, 252 (W9-09, W9-10)
+
+Three additions that share one idea — an assertion that can be left in the code,
+random inputs to test with, and a way to run a property over them:
+
+**`(srfi 145)` — `assume`: an assertion you can afford to leave in.**
+`(assume obj message ...)` evaluates to `obj` when it is true; a false `obj` is
+an error. The check is a *debug* feature: with `SHS_DEBUG` set in the
+environment `(features)` reports `debug` and a failure raises
+`error "assumption failed"` naming the expression and the messages; without it
+the form compiles out to `obj` (the SRFI's trivial faithful implementation —
+a program that reaches `(assume #f)` is invalid anyway). Use it for the
+invariant a function assumes but does not check (the index is in range, the
+column is a number, the list is sorted) where a full contract would cost more
+than the code it guards. The DSL profile pre-imports it (`srfi-145` is a
+profile feature); the strict profile imports it explicitly.
+
+```scheme
+(assume (exact-integer? x) "x must be an exact integer" x)
+(assume (<= 0 i (vector-length v)) "index out of range" i)
+```
+
+**`(srfi 194)` — random data generators (subset): the inputs a property test
+needs.** Uniform generators over SRFI 27's source, as SRFI 158 generators:
+`current-random-source`, `with-random-source`, `make-random-source-generator`,
+`make-random-integer-generator`, `make-random-real-generator`,
+`make-random-boolean-generator`, `make-random-char-generator`,
+`make-random-string-generator`, `gsampling`. Because the source is a parameter,
+a seeded run replays: `with-random-source` (or `parameterize`) around a test
+fixes the numbers. Documented subset: no byte/width generators, no complex or
+distribution generators (normal, exponential, geometric, Poisson, binomial,
+zipf), no sphere/ellipsoid/ball generators.
+
+**`(srfi 252)` — property testing (subset): the middle rung between unit tests
+and a proof.** Instead of one hand-written case per rule, a property is a
+predicate run on N generated inputs and the SRFI 64 runner counts the verdicts:
+`test-property`, `test-property-error`, `test-property-error-type`,
+`property-test-runner`, and the R7RS-small type generators
+(`boolean-generator`, `char-generator`, `string-generator`, `symbol-generator`,
+the exact/inexact number generators, `integer-generator`,
+`rational-generator`, `real-generator`, `number-generator`,
+`list-generator-of`, `pair-generator-of`, `procedure-generator-of`,
+`vector-generator-of`). Each run is one SRFI 64 assertion on the current runner;
+`default-runs` is 100. Documented subset: no `test-property-skip` /
+`test-property-expect-fail` (SRFI 64 here has no skip / expect-fail), no
+bytevector or complex generators, no shrinking.
+
+```scheme
+(import (srfi 64) (srfi 194) (srfi 252))
+(test-runner-current (test-runner-simple))
+(let ((source (make-random-source)))
+  (random-source-pseudo-randomize! source 7 0)          ; the run replays
+  (with-random-source source
+    (lambda () (test-property (lambda (n) (integer? n)) (list integer-generator) 50))))
+```
+
+**The `variant-match` lint (W9-08)** lives in the evaluator, not an SRFI: the
+static half of `variant-match`'s loud failure. The run-time raise only fires
+when a value with a missing tag arrives; the lint reads the clause set once per
+form and sees the gap before that: `SHS_LINT=1` warns on stderr (once per
+(union, missing) pair), `SHS_LINT=strict` raises `LispSyntaxError` when a
+partial match has no `else`. It is opt-in because the value's union is not
+knowable statically — a plain list shaped like a tagged value matches a tag
+pattern too. See `shslisp/evaluator.py` (`_lint_variant_match`).
 
 ## How to verify
 
