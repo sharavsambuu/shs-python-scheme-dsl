@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 — 2026-12-19
+
+- **W9-09 `(srfi 145)` `assume`, and the `debug` feature** — `(assume obj message ...)` evaluates to `obj`; with `SHS_DEBUG` in the environment `(features)` reports `debug` and a false `obj` raises `error "assumption failed"` naming the expression and the messages; without it the form compiles out to `obj`. The DSL profile pre-imports `(srfi 145)` (`srfi-145` is a profile feature); the strict profile imports it.
+- **W9-08 `variant-match` exhaustiveness lint (opt-in)** — the evaluator checks a `variant-match` once per form, at its first evaluation: when every clause is a tag clause of one declared union and tags are missing, `SHS_LINT=1` warns on stderr (once per (union, missing) pair) and `SHS_LINT=strict` raises `LispSyntaxError` for a partial match with no `else`. Silent by default: the value's union is not knowable statically (a plain list shaped like a tagged value matches a tag pattern too).
+- **W9-10 `(srfi 194)` + `(srfi 252)` (subsets)** — random data generators (`make-random-integer-generator`, `make-random-real-generator`, `make-random-boolean-generator`, `make-random-char-generator`, `make-random-string-generator`, `with-random-source`, `make-random-source-generator`, `gsampling`) and property testing (`test-property`, `test-property-error`, `test-property-error-type`, `property-test-runner`, the type generators) over SRFI 64 and SRFI 27. Documented subsets in `docs/srfi.md`.
+
 ## 0.3.2 — 2026-12-18
 
 The Stage 11B study-session wave (`R-05`–`R-09`),

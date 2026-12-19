@@ -31,6 +31,7 @@ the toolbox it asked for.
 | SRFI 19 | Time and date | `time-utc`/`date`, duration arithmetic, Julian day, `date->string`/`string->date` |
 | SRFI 158 | Generators and accumulators | the full combinator set, coroutine generators (`make-coroutine-generator`, `make-for-each-generator`), multi-generator drains, and the accumulator half |
 | SRFI 160 | Numeric vectors | `f64vector` and its cousins over the buffer protocol — the pandas/numpy bridge, `#f64(...)` literals |
+| SRFI 145 | Assumptions | `(assume obj message ...)` — a check that compiles out: reported in a debug build (`SHS_DEBUG`), just `obj` otherwise |
 
 **On demand (the standard-library wave — `(import (srfi N))`):**
 
@@ -46,6 +47,8 @@ the toolbox it asked for.
 | SRFI 190 | `coroutine-generator`, `define-coroutine-generator`, `yield` | a lazy producer reads cleaner as sequential `yield` steps than as a manual state machine |
 | SRFI 18 | `make-thread`, `thread-start!`, `thread-yield!`, `thread-join!`, `make-mutex`, `make-condition-variable` | you want deterministic baton-scheduled cooperative fibers with mutex and condition-variable coordination |
 | SRFI 27 | `random-integer`, `random-real`, `make-random-source`, `random-source-pseudo-randomize!`, `random-source-state-ref`/`-set!` — one Mersenne Twister per source | a seeded run has to replay exactly (a search, a bootstrap, a permutation test), or a result has to be reproducible from the state saved beside it |
+| SRFI 194 | Random data generators: `make-random-integer/real/boolean/char/string-generator`, `with-random-source`, `gsampling` over SRFI 27 + 158 | a property test (or any generative code) needs random inputs that replay from a seed |
+| SRFI 252 | Property testing: `test-property` (and `-error`, `-error-type`), the type generators, `list/pair/procedure/vector-generator-of` | one rule should be checked on a hundred generated inputs instead of one hand-written case — the middle rung between unit tests and a proof |
 
 > **Note on SRFI 204.** SRFI 204 (the Wright–Cartwright–Shinn matcher) is
 > *withdrawn* and is deliberately not implemented — `(srfi 204)` fails with a
@@ -54,7 +57,8 @@ the toolbox it asked for.
 The three trading-layer SRFIs (19, 158, 160) landed as S10–S12, the
 standard-library wave (125, 132, 64, 180, 28, 152) as S14–S18, and the
 cooperative-concurrency wave (226, 190, 18, plus coroutine support in 158) in
-`v0.3.0` — see [`docs/srfi.md`](docs/srfi.md).
+`v0.3.0` — see [`docs/srfi.md`](docs/srfi.md). The guardrails wave (145, 194, 252, and
+the opt-in `variant-match` lint) is `v0.3.3`.
 
 ## Install
 
@@ -71,7 +75,7 @@ pip install .
 pip install git+https://github.com/sharavsambuu/shs-python-scheme-dsl.git
 
 # pinned to a tag/commit, for a project that depends on it
-pip install git+https://github.com/sharavsambuu/shs-python-scheme-dsl.git@v0.3.2
+pip install git+https://github.com/sharavsambuu/shs-python-scheme-dsl.git@v0.3.3
 ```
 
 No runtime dependencies: the interpreter is pure Python standard library
